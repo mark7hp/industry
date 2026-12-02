@@ -14,6 +14,7 @@ PORT = int(os.environ.get("PORT", "8080"))
 URL = BASE + "/chat/completions"
 ORIGIN = "http://127.0.0.1:" + str(PORT)
 INDEX = Path(__file__).with_name("index.html")
+BROWSER_JS = Path(__file__).with_name("deepseek-api.js")
 LAST = 0.0
 CHOICES = {
     "procedure": ["appendix", "hernia", "gallbladder", "other"],
@@ -43,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.end_headers()
         self.wfile.write(body)
     def permitted_host(self):
@@ -53,6 +54,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(403, {"error":"Invalid host"})
         if self.path in ("/", "/index.html"):
             return self.respond(200, INDEX.read_bytes(), "text/html; charset=utf-8")
+        if self.path == "/deepseek-api.js":
+            return self.respond(200, BROWSER_JS.read_bytes(), "text/javascript; charset=utf-8")
         return self.respond(404, {"error":"Not found"})
     def do_POST(self):
         global LAST
