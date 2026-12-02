@@ -5,7 +5,7 @@
 
 ## Run the current demo
 
-The current implementation is plain HTML, CSS and JavaScript with no Node.js, build tools or database. Serve the repository root using a static web host, such as GitHub Pages, or open `index.html` for a basic preview. HTTPS (or localhost) is needed for PWA/offline features; opening a local file does not enable them. The dashboard saves fictional records locally. The sample summary is generated in the browser, not by AI. The architecture described below is a future proposal, not a dependency of this demo. See [DEMO.md](DEMO.md). A live DeepSeek integration would need a separate secure server-side endpoint; never put API keys in public JavaScript.
+The whole website is contained in [index.html](index.html), including its CSS and JavaScript. Open the file in a browser or publish the repository root on any static host. No npm, database or backend required. The dashboard uses fictional data and a local summary, not live AI. The original research and proposed future architecture below remain for reference. A single HTML file does not provide reliable service-worker offline caching or full PWA installation support; a secure live DeepSeek connection would also require a server-side endpoint. Do not embed API keys in HTML.
 
 ## 1. Purpose and problem
 
