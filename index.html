@@ -831,7 +831,7 @@
     </a>
     <nav class="topnav" aria-label="Primary navigation">
       <a id="home-link" href="#home">Overview and evidence</a>
-      <a id="dashboard-link" href="#dashboard">Interactive demo</a>
+      <a id="dashboard-link" href="#recovery">Track my recovery</a>
       <button id="a11y-toggle" type="button" aria-expanded="false" aria-controls="a11y-panel">Display and accessibility</button>
     </nav>
   </header>
@@ -874,7 +874,7 @@
         <h1>Patient recovery tracking and clinician review</h1>
         <p>An educational prototype showing how adult patients recovering from surgery can record daily check-ins, log medications, queue entries offline, and share structured summaries with a care team.</p>
         <div class="hero-actions">
-          <a class="btn primary" href="#dashboard">Open interactive demo</a>
+          <a class="btn primary" href="#recovery">Track my recovery</a>
           <span class="muted">Fictional demonstration records only. Not a clinical service.</span>
         </div>
       </section>
@@ -1168,16 +1168,24 @@
                 <form id="recovery-form">
                   <div class="form-row">
                     <div class="field">
-                      <label for="procedure">Procedure</label>
+                      <label for="procedure">What are you recovering from?</label>
                       <select id="procedure">
+                        <option value="brokenleg">Broken leg</option>
+                        <option value="ankle">Broken ankle</option>
+                        <option value="cold">Common cold</option>
+                        <option value="flu">Flu</option>
+                        <option value="sprain">Sprain or strain</option>
+                        <option value="gastro">Diarrhoea and vomiting</option>
+                        <option value="covid">COVID-19</option>
+                        <option value="chest">Chest infection</option>
                         <option value="appendix">Appendectomy</option>
                         <option value="hernia">Inguinal hernia repair</option>
                         <option value="gallbladder">Keyhole gallbladder removal</option>
-                        <option value="other">Other / unknown procedure</option>
+                        <option value="other">Other injury, illness or procedure</option>
                       </select>
                     </div>
                     <div class="field">
-                      <label for="elapsed">Days since surgery</label>
+                      <label for="elapsed">Days since injury, illness onset or surgery</label>
                       <input id="elapsed" type="number" min="0" max="365" step="1" value="7" required>
                     </div>
                   </div>
@@ -1261,7 +1269,7 @@
                   </div>
 
                   <div class="btn-row">
-                    <button class="primary" type="submit">Save questionnaire</button>
+                    <button class="primary" type="submit">Save recovery questionnaire</button>
                   </div>
                 </form>
                 <p id="recovery-status" role="status"></p>
@@ -1273,11 +1281,11 @@
                   <div class="stat-num" id="reference-range">—</div>
                   <p id="reference-detail" class="muted"></p>
                   <p><a id="reference-source" href="https://www.nhs.uk/conditions/appendicitis/">Read NHS source</a></p>
-                  <p class="field-hint">General population reference only, not an individual forecast.</p>
+                  <p class="field-hint">General population reference only, not an individual forecast.</p><h3>Recovery tracking steps</h3><ol><li>Record a fictional starting point and elapsed days.</li><li id="recovery-focus">Record relevant symptoms and daily observations.</li><li>Compare reported changes at the next check-in.</li><li>Prepare questions for the care team and review their advice.</li></ol>
                 </div>
 
                 <div class="box">
-                  <h2>Handover summary generator</h2>
+                  <h2>DeepSeek recovery summary</h2>
                   <p class="muted">Generate a local descriptive summary or send non-identifying fictional observations to the configured OpenAI-compatible endpoint.</p>
 
                   <div class="field" style="margin-bottom:0.75rem;">
@@ -2035,6 +2043,14 @@
     });
 
     const references = {
+      brokenleg: {"range":"6–12 weeks","detail":"Bone healing reference; rehabilitation may take longer.","source":"https://www.nhs.uk/conditions/broken-leg/","focus":"Mobility and daily activities"},
+      ankle: {"range":"6–8 weeks","detail":"Bone healing reference, not clearance to bear weight.","source":"https://www.nhs.uk/conditions/broken-ankle/","focus":"Mobility and swelling observations"},
+      cold: {"range":"1–2 weeks","detail":"General time to begin feeling better.","source":"https://www.nhs.uk/conditions/common-cold/","focus":"Reported symptoms and energy"},
+      flu: {"range":"Varies","detail":"See NHS guidance for symptom duration and when to seek help.","source":"https://www.nhs.uk/conditions/flu/","focus":"Reported symptoms and fatigue"},
+      sprain: {"range":"Varies","detail":"See NHS guidance; severity affects recovery.","source":"https://www.nhs.uk/conditions/sprains-and-strains/","focus":"Mobility and discomfort"},
+      gastro: {"range":"Varies","detail":"See NHS guidance for typical symptom duration.","source":"https://www.nhs.uk/conditions/diarrhoea-and-vomiting/","focus":"Appetite and reported symptoms"},
+      covid: {"range":"Varies","detail":"Recovery duration varies; see NHS guidance.","source":"https://www.nhs.uk/conditions/covid-19/","focus":"Fatigue and reported symptoms"},
+      chest: {"range":"Varies","detail":"See NHS guidance; symptoms can persist.","source":"https://www.nhs.uk/conditions/chest-infection/","focus":"Reported symptoms and energy"},
       appendix: {
         range: '1–2 weeks',
         detail: 'Typical recovery from appendicitis; some people take longer, including after complications.',
@@ -2066,6 +2082,7 @@
       $('reference-range').textContent = r.range;
       $('reference-detail').textContent = r.detail;
       $('reference-source').href = r.source;
+      $('recovery-focus').textContent = 'Track: ' + (r.focus || 'reported pain, mobility, energy and daily observations') + '.';
     }
 
     function profile() {
@@ -2098,7 +2115,7 @@
       return true;
     }
 
-    recoveryForm.addEventListener('submit', e => { e.preventDefault(); saveProfile(); });
+    recoveryForm.addEventListener('submit', e => { e.preventDefault(); localRecovery(); });
     recoveryForm.addEventListener('input', () => {
       invalidateSummary();
       $('recovery-status').textContent = 'Unsaved changes.';
@@ -2107,8 +2124,9 @@
 
     function recoveryPayload() {
       const p = profile(), last = currentCase().entries.at(-1);
+      const matching = currentCase().procedure === p.procedure;
       return {
-        procedure: p.procedure,
+        procedure: $('procedure').selectedOptions[0].textContent,
         elapsed: Number(p.elapsed),
         mobility: p.mobility,
         appetite: p.appetite,
@@ -2116,9 +2134,9 @@
         wound: p.wound,
         trend: p.trend,
         followup: p.followup,
-        pain: last.pain,
-        sleep: last.sleep,
-        mood: last.mood
+        pain: matching ? last.pain : 'Not recorded',
+        sleep: matching ? last.sleep : 'Not recorded',
+        mood: matching ? last.mood : 'Not recorded'
       };
     }
 
@@ -2129,7 +2147,7 @@
       $('ai-output').textContent =
         'Local summary (not AI): Fictional check-in at day ' + p.elapsed +
         '. Reported change: ' + p.trend + '. Mobility: ' + p.mobility +
-        '. Pain: ' + p.pain + '/10; sleep: ' + p.sleep + ' hours; mood: ' + p.mood +
+        '. Pain: ' + (typeof p.pain === 'number' ? p.pain + '/10' : p.pain) + '; sleep: ' + (typeof p.sleep === 'number' ? p.sleep + ' hours' : p.sleep) + '; mood: ' + p.mood +
         '. Fatigue: ' + p.fatigue + '. Follow-up: ' + p.followup +
         '. The published reference above is general information, not an individual forecast.';
     }
@@ -2186,7 +2204,8 @@
         $('main').focus();
         return;
       }
-      const app = hash === '#dashboard';
+      const app = hash === '#dashboard' || hash === '#recovery';
+      if (hash === '#recovery') { state.role = 'patient'; render(); document.querySelector('[data-tab="recovery"]').click(); }
       $('home-view').hidden = app;
       $('dashboard-view').hidden = !app;
       $('home-link').setAttribute('aria-current', app ? 'false' : 'page');
