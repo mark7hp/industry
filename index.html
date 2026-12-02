@@ -1,0 +1,2221 @@
+<!doctype html>
+<html lang="en-GB" data-theme="light" data-scale="100" data-spacing="normal" data-motion="normal" data-links="normal">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MedTrack — Patient recovery and wellbeing prototype</title>
+  <meta name="description" content="Educational progressive web app prototype for patient recovery check-ins, medication logs, offline sync and clinician review.">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%226%22%20fill%3D%22%232563eb%22%2F%3E%3Cpath%20d%3D%22M16%207v18M7%2016h18%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+  <style>
+    /* Default: Light (White) Theme */
+    :root,
+    html[data-theme="light"] {
+      --bg: #f9fafb;
+      --surface: #ffffff;
+      --surface-2: #f3f4f6;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-fg: #ffffff;
+      --accent: #b91c1c;
+      --success: #15803d;
+      --warn: #b45309;
+      --text: #1f2937;
+      --text-strong: #111827;
+      --text-muted: #4b5563;
+      --border: #d1d5db;
+      --border-strong: #9ca3af;
+      --focus: #1d4ed8;
+      --border-w: 1px;
+    }
+
+    /* Dark Theme */
+    html[data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1c2128;
+      --primary: #58a6ff;
+      --primary-hover: #79c0ff;
+      --primary-fg: #0d1117;
+      --accent: #f78166;
+      --success: #3fb950;
+      --warn: #d29922;
+      --text: #c9d1d9;
+      --text-strong: #f0f6fc;
+      --text-muted: #8b949e;
+      --border: #30363d;
+      --border-strong: #484f58;
+      --focus: #58a6ff;
+      --border-w: 1px;
+    }
+
+    /* High Contrast Theme */
+    html[data-theme="contrast"] {
+      --bg: #000000;
+      --surface: #000000;
+      --surface-2: #141414;
+      --primary: #ffff00;
+      --primary-hover: #ffffff;
+      --primary-fg: #000000;
+      --accent: #ff6b6b;
+      --success: #4ade80;
+      --warn: #facc15;
+      --text: #ffffff;
+      --text-strong: #ffffff;
+      --text-muted: #e5e5e5;
+      --border: #ffffff;
+      --border-strong: #ffffff;
+      --focus: #ffff00;
+      --border-w: 2px;
+    }
+
+    /* Font Scaling */
+    html[data-scale="100"] { font-size: 16px; }
+    html[data-scale="115"] { font-size: 18.4px; }
+    html[data-scale="130"] { font-size: 20.8px; }
+
+    /* WCAG 1.4.12 Text Spacing Mode */
+    html[data-spacing="wide"] body {
+      line-height: 1.85;
+      letter-spacing: 0.04em;
+      word-spacing: 0.08em;
+    }
+    html[data-spacing="wide"] p {
+      margin-bottom: 1.25em;
+    }
+
+    /* Underline All Links Mode */
+    html[data-links="underline"] a {
+      text-decoration: underline !important;
+      text-decoration-thickness: 2px !important;
+    }
+
+    /* Reduce Motion */
+    html[data-motion="reduced"],
+    html[data-motion="reduced"] *,
+    html[data-motion="reduced"] *::before,
+    html[data-motion="reduced"] *::after {
+      scroll-behavior: auto !important;
+      transition: none !important;
+      animation: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+
+    :root {
+      --radius: 6px;
+      --radius-lg: 8px;
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    a {
+      color: var(--primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    a:hover {
+      color: var(--primary-hover);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .skip {
+      position: absolute;
+      left: 16px;
+      top: -120px;
+      z-index: 60;
+      background: var(--surface);
+      color: var(--text-strong);
+      border: 2px solid var(--primary);
+      padding: 10px 16px;
+      border-radius: var(--radius);
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .skip:focus {
+      top: 12px;
+    }
+
+    /* Top Header */
+    .topbar {
+      min-height: 3.5rem;
+      background: var(--surface);
+      border-bottom: var(--border-w) solid var(--border);
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text-strong);
+      text-decoration: none;
+    }
+
+    .brand svg {
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .topnav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .topnav a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 0.4rem 0.65rem;
+      border-radius: var(--radius);
+      border: var(--border-w) solid transparent;
+    }
+
+    .topnav a:hover {
+      color: var(--text-strong);
+      background: var(--surface-2);
+    }
+
+    .topnav a[aria-current="page"] {
+      color: var(--text-strong);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+
+    /* Accessibility Drawer Panel */
+    .a11y-bar {
+      background: var(--surface-2);
+      border-bottom: var(--border-w) solid var(--border);
+      padding: 0.85rem 1.5rem;
+    }
+
+    .a11y-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .a11y-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .a11y-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-strong);
+      margin-right: 0.25rem;
+    }
+
+    /* Buttons */
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 500;
+      line-height: 1.25;
+      padding: 0.5rem 0.9rem;
+      min-height: 2.4rem;
+      border-radius: var(--radius);
+      border: var(--border-w) solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-strong);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    button:hover:not(:disabled), .btn:hover {
+      background: var(--surface-2);
+      border-color: var(--primary);
+      color: var(--text-strong);
+    }
+
+    button.primary, .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-fg);
+      font-weight: 600;
+    }
+
+    button.primary:hover:not(:disabled), .btn.primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: var(--primary-fg);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.sm {
+      padding: 0.35rem 0.65rem;
+      min-height: 2rem;
+      font-size: 0.82rem;
+    }
+
+    /* Typography */
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-strong);
+      margin: 0 0 0.75rem;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text-strong);
+      margin: 0 0 0.75rem;
+    }
+
+    h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-strong);
+      margin: 0 0 0.5rem;
+    }
+
+    p {
+      margin: 0 0 0.85rem;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    .muted {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Landing Page */
+    .landing-container {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+      flex: 1;
+    }
+
+    .landing-hero {
+      padding: 1.5rem 0 2rem;
+      border-bottom: var(--border-w) solid var(--border);
+      margin-bottom: 2rem;
+      max-width: 48rem;
+    }
+
+    .landing-hero h1 {
+      font-size: 2rem;
+    }
+
+    .landing-hero p {
+      font-size: 1.05rem;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .landing-section {
+      margin-bottom: 2.5rem;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .box {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+    }
+
+    .stat-num {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-strong);
+      margin-bottom: 0.4rem;
+    }
+
+    /* Dashboard Layout */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: calc(100vh - 3.5rem - 3.1rem);
+    }
+
+    .sidebar {
+      width: 16rem;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: var(--border-w) solid var(--border);
+      padding: 1.25rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .sidebar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .sidebar-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 0.5rem;
+      margin-bottom: 0.15rem;
+    }
+
+    .sidebar-nav button {
+      width: 100%;
+      justify-content: flex-start;
+      background: transparent;
+      border: var(--border-w) solid transparent;
+      color: var(--text);
+      padding: 0.5rem 0.65rem;
+      font-weight: 500;
+    }
+
+    .sidebar-nav button:hover {
+      background: var(--surface-2);
+    }
+
+    .sidebar-nav button[aria-pressed="true"] {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text-strong);
+      font-weight: 600;
+    }
+
+    .workspace-main {
+      flex: 1;
+      min-width: 0;
+      padding: 1.5rem 2rem 3rem;
+      max-width: 72rem;
+    }
+
+    /* Notice & Segmented Controls */
+    .notice-bar {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: var(--radius);
+      padding: 0.7rem 1rem;
+      font-size: 0.88rem;
+      color: var(--text-strong);
+      margin-bottom: 1.25rem;
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: var(--border-w) solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .segmented button {
+      border: none;
+      border-radius: 0;
+      background: var(--surface);
+      color: var(--text-muted);
+      min-height: 2.15rem;
+      padding: 0.3rem 0.75rem;
+    }
+
+    .segmented button + button {
+      border-left: var(--border-w) solid var(--border-strong);
+    }
+
+    .segmented button[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-weight: 600;
+    }
+
+    .page-header {
+      margin-bottom: 1.25rem;
+    }
+
+    .page-header h1 {
+      font-size: 1.45rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Summary Strip */
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      margin-bottom: 1.5rem;
+    }
+
+    .summary-cell {
+      padding: 1rem 1.25rem;
+    }
+
+    .summary-cell + .summary-cell {
+      border-left: var(--border-w) solid var(--border);
+    }
+
+    .summary-key {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.25rem;
+    }
+
+    .summary-val {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-strong);
+    }
+
+    /* Two Column Split */
+    .split {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* Chart */
+    .chart-wrap {
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.75rem;
+      height: 9.5rem;
+      padding-top: 1rem;
+      border-bottom: var(--border-w) solid var(--border);
+      margin-bottom: 0.65rem;
+    }
+
+    .bar-col {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .bar-num {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    .bar {
+      width: 100%;
+      max-width: 2.25rem;
+      background: var(--primary);
+      border-radius: 3px 3px 0 0;
+      min-height: 4px;
+    }
+
+    .bar.queued {
+      background: var(--warn);
+    }
+
+    .bar-lbl {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .table-box {
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    th {
+      padding: 0.65rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-strong);
+      border-bottom: var(--border-w) solid var(--border);
+      background: var(--surface-2);
+    }
+
+    td {
+      padding: 0.75rem 0.85rem;
+      border-bottom: var(--border-w) solid var(--border);
+      vertical-align: top;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--surface-2);
+    }
+
+    .status-synced { color: var(--success); font-weight: 600; }
+    .status-queued { color: var(--warn); font-weight: 600; }
+    .status-alert { color: var(--accent); font-weight: 600; }
+
+    /* Forms */
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-strong);
+    }
+
+    input[type="number"],
+    input[type="password"],
+    input[type="text"],
+    select,
+    textarea {
+      font: inherit;
+      font-size: 0.92rem;
+      color: var(--text-strong);
+      background: var(--surface);
+      border: var(--border-w) solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 0.5rem 0.75rem;
+      min-height: 2.5rem;
+      width: 100%;
+    }
+
+    textarea {
+      min-height: 5rem;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--focus);
+      outline: 2px solid var(--focus);
+      outline-offset: 1px;
+    }
+
+    .field-hint {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+      font-weight: 400;
+      color: var(--text-strong);
+      cursor: pointer;
+    }
+
+    .checkbox-row input {
+      margin-top: 0.25rem;
+      width: 1.1rem;
+      height: 1.1rem;
+      accent-color: var(--primary);
+      flex-shrink: 0;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    [role="status"]:not(:empty) {
+      margin-top: 0.85rem;
+      padding: 0.7rem 0.9rem;
+      background: var(--surface-2);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      color: var(--text-strong);
+    }
+
+    .pre-block {
+      background: var(--surface-2);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.9rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      color: var(--text-strong);
+    }
+
+    /* Medication List */
+    .med-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.85rem 0;
+      border-bottom: var(--border-w) solid var(--border);
+    }
+
+    .med-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .med-row:first-child {
+      padding-top: 0;
+    }
+
+    /* Footer */
+    footer {
+      min-height: 3.1rem;
+      background: var(--surface);
+      border-top: var(--border-w) solid var(--border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    footer a {
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: var(--border-w) solid var(--border);
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: space-between;
+      }
+      .split, .grid-3, .summary-strip {
+        grid-template-columns: 1fr;
+      }
+      .summary-cell + .summary-cell {
+        border-left: none;
+        border-top: var(--border-w) solid var(--border);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      .workspace-main {
+        padding: 1.25rem 1rem 2.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <a class="brand" href="#home">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14"/>
+      </svg>
+      <span>MedTrack</span>
+    </a>
+    <nav class="topnav" aria-label="Primary navigation">
+      <a id="home-link" href="#home">Overview and evidence</a>
+      <a id="dashboard-link" href="#recovery">Track my recovery</a>
+      <button id="a11y-toggle" type="button" aria-expanded="false" aria-controls="a11y-panel">Display and accessibility</button>
+    </nav>
+  </header>
+
+  <!-- ACCESSIBILITY TOOLBAR PANEL -->
+  <section id="a11y-panel" class="a11y-bar" aria-label="Display and accessibility settings" hidden>
+    <div class="a11y-inner">
+      <div class="a11y-group">
+        <span class="a11y-label">Theme:</span>
+        <div class="segmented" role="group" aria-label="Color theme">
+          <button type="button" data-set-theme="light" aria-pressed="true">White (Default)</button>
+          <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+          <button type="button" data-set-theme="contrast" aria-pressed="false">High contrast</button>
+        </div>
+      </div>
+
+      <div class="a11y-group">
+        <span class="a11y-label">Text size:</span>
+        <div class="segmented" role="group" aria-label="Font size">
+          <button type="button" data-set-scale="100" aria-pressed="true">100%</button>
+          <button type="button" data-set-scale="115" aria-pressed="false">115%</button>
+          <button type="button" data-set-scale="130" aria-pressed="false">130%</button>
+        </div>
+      </div>
+
+      <div class="a11y-group">
+        <button id="toggle-spacing" type="button" class="sm" aria-pressed="false">Wide text spacing: Off</button>
+        <button id="toggle-links" type="button" class="sm" aria-pressed="false">Underline all links: Off</button>
+        <button id="toggle-motion" type="button" class="sm" aria-pressed="false">Reduce motion: Off</button>
+        <button id="reset-a11y" type="button" class="sm">Reset display</button>
+      </div>
+    </div>
+    <div id="a11y-live" class="skip" aria-live="polite"></div>
+  </section>
+
+  <main id="main" tabindex="-1" style="flex:1;display:flex;flex-direction:column;">
+    <!-- LANDING PAGE -->
+    <div id="home-view" class="landing-container">
+      <section class="landing-hero">
+        <h1>Patient recovery tracking and clinician review</h1>
+        <p>An educational prototype showing how adult patients recovering from surgery can record daily check-ins, log medications, queue entries offline, and share structured summaries with a care team.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="#recovery">Track my recovery</a>
+          <span class="muted">Fictional demonstration records only. Not a clinical service.</span>
+        </div>
+      </section>
+
+      <section class="landing-section">
+        <h2>Prototype scope</h2>
+        <div class="grid-3">
+          <div class="box">
+            <h3>Patient check-ins</h3>
+            <p class="muted">Record pain scores, sleep hours, mood, manual observations with units, and medication status, with local queueing when offline.</p>
+          </div>
+          <div class="box">
+            <h3>Revision history</h3>
+            <p class="muted">Review time-series pain charts alongside an editable history table that tracks revisions and synchronization state.</p>
+          </div>
+          <div class="box">
+            <h3>Clinician review queue</h3>
+            <p class="muted">Inspect synced entries by assigned fictional case, acknowledge unread submissions, and export descriptive handover notes.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="research" class="landing-section">
+        <h2>Research and published evidence</h2>
+        <p class="muted">Sources verified 2 December 2026. These figures provide healthcare context and do not validate MedTrack.</p>
+        <div class="grid-3">
+          <div class="box">
+            <div class="stat-num">28.0 million</div>
+            <p class="muted">A&amp;E attendances in England from April 2025 to March 2026, up 2.2% on the prior year.</p>
+            <p><a href="https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2025-26/summary-report">NHS England (24 September 2026)</a></p>
+          </div>
+          <div class="box">
+            <div class="stat-num">25.1%</div>
+            <p class="muted">Attendances exceeding four hours in 2025–26, derived from the published 74.9% seen within four hours.</p>
+            <p><a href="https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2025-26/summary-report">NHS England A&amp;E statistics</a></p>
+          </div>
+          <div class="box">
+            <div class="stat-num">RR 0.85</div>
+            <p class="muted">November 2026 meta-analysis (38 studies, 7,494 participants) reporting fewer readmissions with digital postoperative follow-up (95% CI 0.73–0.99).</p>
+            <p><a href="https://doi.org/10.1097/ALN.0000000000006477">Elganga et al., Anesthesiology</a></p>
+          </div>
+        </div>
+
+        <div class="box" style="margin-top:1rem;">
+          <h3>Clinical guidance and data boundaries</h3>
+          <p class="muted">Recovery timelines depend on the procedure and individual health. Patients should follow their hospital discharge instructions. Reference links: <a href="https://www.nhs.uk/tests-and-treatments/having-surgery/recovery/">NHS recovery after surgery</a>, <a href="https://www.nhs.uk/tests-and-treatments/having-surgery/afterwards/">NHS care after surgery</a>, <a href="https://www.england.nhs.uk/statistics/statistical-work-areas/virtual-ward/">NHS virtual ward statistics</a>, and <a href="https://nhsengland.github.io/swpc_synthea/">NHS synthetic patient data</a>.</p>
+          <p class="muted">All patient names, check-in records, and clinician notes in the interactive demo are fictional illustrations.</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- DASHBOARD WORKSPACE -->
+    <div id="dashboard-view" class="workspace" hidden>
+      <aside class="sidebar" aria-label="Workspace controls">
+        <div class="sidebar-group">
+          <div class="sidebar-label">Demo role</div>
+          <div class="segmented" role="group" aria-label="Select demo role">
+            <button id="role-patient" type="button" aria-pressed="true">Patient</button>
+            <button id="role-clinician" type="button" aria-pressed="false">Clinician</button>
+          </div>
+        </div>
+
+        <div class="sidebar-group">
+          <label class="sidebar-label" for="case-select" style="padding:0;">Fictional case</label>
+          <select id="case-select">
+            <option value="steady">Alex P. (Steady recovery)</option>
+            <option value="missed">Samira K. (Missing check-ins)</option>
+            <option value="contact">David M. (Requested contact)</option>
+          </select>
+        </div>
+
+        <div class="sidebar-group sidebar-nav" id="patient-sidebar-nav">
+          <div class="sidebar-label">Patient views</div>
+          <button data-tab="overview" aria-pressed="true">Overview and history</button>
+          <button data-tab="checkin" aria-pressed="false">Daily check-in</button>
+          <button data-tab="medications" aria-pressed="false">Medications</button>
+          <button data-tab="recovery" aria-pressed="false">Recovery plan and AI</button>
+          <button data-tab="report" aria-pressed="false">Share and export</button>
+        </div>
+
+        <div class="sidebar-group">
+          <div class="sidebar-label">Connection simulation</div>
+          <button id="toggle-offline" type="button">Offline mode: Off</button>
+          <button id="sync-now" type="button" class="primary" hidden>Sync queued (<span id="queue-count">0</span>)</button>
+          <button id="reset" type="button">Reset demo data</button>
+        </div>
+      </aside>
+
+      <div class="workspace-main">
+        <div class="notice-bar" role="note">
+          Educational prototype only. No clinician monitors this demo. Enter fictional values only; do not use for medical advice or emergencies.
+        </div>
+
+        <div class="page-header">
+          <h1 id="banner-title">Alex P. — Recovery dashboard</h1>
+          <div class="meta-row">
+            <span id="banner-subtitle">Day 7 post-appendectomy · Assigned clinician: Dr. H. Patel (Simulated)</span>
+            <span id="sync-status-pill">Online · All entries synced</span>
+            <span>Next check-in: Tomorrow, 09:00</span>
+          </div>
+        </div>
+
+        <div id="case-alert" class="notice-bar" style="border-left-color:var(--accent);" hidden></div>
+
+        <!-- PATIENT VIEWS -->
+        <div id="patient-shell">
+          <!-- TAB 1: OVERVIEW & HISTORY -->
+          <section id="overview">
+            <div class="summary-strip">
+              <div class="summary-cell">
+                <div class="summary-key">Latest pain</div>
+                <div class="summary-val" id="pain-value">2/10</div>
+              </div>
+              <div class="summary-cell">
+                <div class="summary-key">Latest sleep</div>
+                <div class="summary-val" id="sleep-value">8 h</div>
+              </div>
+              <div class="summary-cell">
+                <div class="summary-key">Clinician review</div>
+                <div class="summary-val" id="review-summary-value">1 unread</div>
+              </div>
+              <div class="summary-cell">
+                <div class="summary-key">Last sync</div>
+                <div class="summary-val" id="last-sync-label" style="font-size:1rem;padding-top:0.2rem;">Today, 09:15</div>
+              </div>
+            </div>
+
+            <div class="chart-wrap">
+              <h2>Pain score history</h2>
+              <p class="muted">Amber bars represent offline entries queued locally and not yet visible to the clinician.</p>
+              <div id="chart" class="chart" role="img" aria-label="Pain score bar chart"></div>
+              <p id="chart-text" class="muted"></p>
+            </div>
+
+            <h2>Check-in log and revisions</h2>
+            <div class="table-box">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Day and time</th>
+                    <th>Pain</th>
+                    <th>Sleep</th>
+                    <th>Mood and notes</th>
+                    <th>Observation</th>
+                    <th>Sync and review</th>
+                    <th>Edit</th>
+                  </tr>
+                </thead>
+                <tbody id="patient-history-body"></tbody>
+              </table>
+            </div>
+
+            <div id="edit-panel" class="box" hidden style="margin-top:1rem;">
+              <h3 id="edit-title">Edit check-in</h3>
+              <form id="edit-form">
+                <div class="form-row">
+                  <div class="field">
+                    <label for="edit-pain">Pain (0–10)</label>
+                    <input id="edit-pain" type="number" min="0" max="10" required>
+                  </div>
+                  <div class="field">
+                    <label for="edit-sleep">Sleep (hours)</label>
+                    <input id="edit-sleep" type="number" min="0" max="24" step="0.5" required>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="field">
+                    <label for="edit-mood">Mood</label>
+                    <select id="edit-mood">
+                      <option>Good</option>
+                      <option>Okay</option>
+                      <option>Low</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="edit-note">Wellbeing note</label>
+                    <input id="edit-note" type="text" maxlength="140">
+                  </div>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="primary">Save revision</button>
+                  <button type="button" id="cancel-edit">Cancel</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- TAB 2: DAILY CHECK-IN -->
+          <section id="checkin" hidden>
+            <div class="split">
+              <div class="box">
+                <h2>Record daily check-in</h2>
+                <form id="form">
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="pain">Pain score (0–10)</label>
+                      <input id="pain" type="number" min="0" max="10" required value="2">
+                    </div>
+                    <div class="field">
+                      <label for="sleep">Hours of sleep (0–24)</label>
+                      <input id="sleep" type="number" min="0" max="24" step="0.5" required value="8">
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="mood">Mood</label>
+                      <select id="mood">
+                        <option>Good</option>
+                        <option>Okay</option>
+                        <option>Low</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="obs-type">Optional observation</label>
+                      <select id="obs-type">
+                        <option value="">None recorded</option>
+                        <option value="Temperature (°C)">Temperature (°C)</option>
+                        <option value="Heart rate (bpm)">Heart rate (bpm)</option>
+                        <option value="Daily steps (steps)">Daily steps (steps)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="obs-val">Observation value</label>
+                      <input id="obs-val" type="number" step="0.1" placeholder="e.g. 36.8">
+                    </div>
+                    <div class="field">
+                      <label for="checkin-note">Symptoms or wellbeing note</label>
+                      <input id="checkin-note" type="text" maxlength="140" placeholder="Optional note">
+                    </div>
+                  </div>
+
+                  <label class="checkbox-row">
+                    <input type="checkbox" id="request-contact">
+                    <span>Request non-urgent follow-up contact from assigned demo clinician (simulated)</span>
+                  </label>
+
+                  <div class="btn-row">
+                    <button class="primary" type="submit">Save check-in</button>
+                  </div>
+                </form>
+                <p id="saved" role="status"></p>
+              </div>
+
+              <div class="box">
+                <h3>Offline queueing</h3>
+                <p class="muted">When offline mode is enabled in the sidebar, new check-ins are stored locally with a queued status.</p>
+                <p class="muted">Queued entries do not appear in the clinician review queue until connectivity is restored and synchronization completes.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 3: MEDICATIONS -->
+          <section id="medications" hidden>
+            <div class="split">
+              <div class="box">
+                <h2>Scheduled medication log</h2>
+                <p class="muted">Log whether a scheduled item was taken, skipped, or not recorded. No dosage advice is provided.</p>
+                <div id="med-list" style="margin-top:1rem;"></div>
+                <p id="med-status" role="status"></p>
+              </div>
+
+              <div class="box">
+                <h3>Add scheduled item</h3>
+                <form id="med-form">
+                  <div class="field">
+                    <label for="med-name">Medication reference</label>
+                    <input id="med-name" type="text" required placeholder="e.g. Oral analgesia (as directed)">
+                  </div>
+                  <div class="field">
+                    <label for="med-time">Scheduled time</label>
+                    <input id="med-time" type="text" required value="20:00">
+                  </div>
+                  <div class="btn-row">
+                    <button type="submit" class="primary">Add item</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 4: RECOVERY PLAN & AI -->
+          <section id="recovery" hidden>
+            <div class="split">
+              <div class="box">
+                <h2>Recovery questionnaire</h2>
+                <p class="muted">Enter values for a fictional adult case. Do not submit real medical records.</p>
+                <form id="recovery-form">
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="procedure">What are you recovering from?</label>
+                      <select id="procedure">
+                        <option value="brokenleg">Broken leg</option>
+                        <option value="ankle">Broken ankle</option>
+                        <option value="cold">Common cold</option>
+                        <option value="flu">Flu</option>
+                        <option value="sprain">Sprain or strain</option>
+                        <option value="gastro">Diarrhoea and vomiting</option>
+                        <option value="covid">COVID-19</option>
+                        <option value="chest">Chest infection</option>
+                        <option value="appendix">Appendectomy</option>
+                        <option value="hernia">Inguinal hernia repair</option>
+                        <option value="gallbladder">Keyhole gallbladder removal</option>
+                        <option value="other">Other injury, illness or procedure</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="elapsed">Days since injury, illness onset or surgery</label>
+                      <input id="elapsed" type="number" min="0" max="365" step="1" value="7" required>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="ageband">Adult age group</label>
+                      <select id="ageband">
+                        <option>18–39</option>
+                        <option>40–64</option>
+                        <option>65 or older</option>
+                        <option>Not recorded</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="weight">Weight in kg (optional)</label>
+                      <input id="weight" type="number" min="1" max="500" step="0.1" placeholder="Not recorded">
+                      <span class="field-hint">Excluded from AI payloads and recovery estimates.</span>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="mobility">Mobility</label>
+                      <select id="mobility">
+                        <option>Improved</option>
+                        <option>Unchanged</option>
+                        <option>More limited</option>
+                        <option>Not recorded</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="appetite">Appetite</label>
+                      <select id="appetite">
+                        <option>Usual</option>
+                        <option>Reduced</option>
+                        <option>Not recorded</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="fatigue">Fatigue</label>
+                      <select id="fatigue">
+                        <option>None reported</option>
+                        <option>Mild</option>
+                        <option>Moderate</option>
+                        <option>Severe</option>
+                        <option>Not recorded</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="wound">Wound observations</label>
+                      <select id="wound">
+                        <option>No change reported</option>
+                        <option>New or worsening concern reported</option>
+                        <option>Not recorded</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="trend">Overall reported change</label>
+                      <select id="trend">
+                        <option>Improving</option>
+                        <option>Unchanged</option>
+                        <option>Worsening</option>
+                        <option>Not recorded</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="followup">Follow-up appointment</label>
+                      <select id="followup">
+                        <option>Scheduled</option>
+                        <option>Not scheduled</option>
+                        <option>Not recorded</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="btn-row">
+                    <button class="primary" type="submit">Save recovery questionnaire</button>
+                  </div>
+                </form>
+                <p id="recovery-status" role="status"></p>
+              </div>
+
+              <div>
+                <div class="box" style="margin-bottom:1.25rem;">
+                  <h2>Published recovery reference</h2>
+                  <div class="stat-num" id="reference-range">—</div>
+                  <p id="reference-detail" class="muted"></p>
+                  <p><a id="reference-source" href="https://www.nhs.uk/conditions/appendicitis/">Read NHS source</a></p>
+                  <p class="field-hint">General population reference only, not an individual forecast.</p><h3>Recovery tracking steps</h3><ol><li>Record a fictional starting point and elapsed days.</li><li id="recovery-focus">Record relevant symptoms and daily observations.</li><li>Compare reported changes at the next check-in.</li><li>Prepare questions for the care team and review their advice.</li></ol>
+                </div>
+
+                <div class="box">
+                  <h2>DeepSeek recovery summary</h2>
+                  <p class="muted">Generate a local descriptive summary or send non-identifying fictional observations to the configured OpenAI-compatible endpoint.</p>
+
+                  <div class="field" style="margin-bottom:0.75rem;">
+                    <label for="ai-key">Test API key (not saved to storage)</label>
+                    <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Optional if configured in deepseek-api.js">
+                  </div>
+
+                  <label class="checkbox-row" style="margin-bottom:0.85rem;">
+                    <input type="checkbox" id="ai-consent">
+                    <span>I confirm these records are fictional and agree to send the non-identifying fields to the AI provider.</span>
+                  </label>
+
+                  <div class="btn-row">
+                    <button id="ai-summary" class="primary" type="button">Generate AI summary</button>
+                    <button id="local-recovery" type="button">Generate local summary</button>
+                    <button id="speak-summary" type="button">Read aloud</button>
+                  </div>
+
+                  <p id="ai-output" role="status" style="white-space:pre-wrap;"></p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- TAB 5: SHARE & EXPORT -->
+          <section id="report" hidden>
+            <div class="split">
+              <div class="box">
+                <h2>Share and export demo report</h2>
+                <p class="muted">Submit synced records to the simulated clinician queue or download a plain-text report marked as fictional demonstration data.</p>
+                <div class="btn-row" style="margin-bottom:1rem;">
+                  <button id="share-clinician-btn" class="primary" type="button">Submit to demo clinician</button>
+                  <button id="download-report-btn" type="button">Download .txt report</button>
+                </div>
+                <p id="share-status" role="status"></p>
+                <pre id="report-preview" class="pre-block"></pre>
+              </div>
+
+              <div class="box">
+                <h3>Export boundaries</h3>
+                <p class="muted">Generated reports include a fictional demonstration header and exclude real patient identifiers.</p>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- CLINICIAN VIEW -->
+        <div id="clinician-shell" hidden>
+          <div class="split">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;margin-bottom:0.75rem;">
+                <h2 style="margin:0;">Synced review queue</h2>
+                <select id="review-filter" aria-label="Filter entries" style="width:auto;">
+                  <option value="all">All synced entries</option>
+                  <option value="unread">Unread only</option>
+                  <option value="reviewed">Reviewed only</option>
+                </select>
+              </div>
+
+              <div class="table-box" style="margin-bottom:1.25rem;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Entry</th>
+                      <th>Metrics</th>
+                      <th>Notes and observation</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="clinician-entries"></tbody>
+                </table>
+              </div>
+
+              <div class="box">
+                <h3>Reported medication status</h3>
+                <p id="clinician-med-summary" class="muted"></p>
+              </div>
+            </div>
+
+            <div>
+              <div class="box" style="margin-bottom:1.25rem;">
+                <h2>Manual acknowledgement</h2>
+                <p class="muted">Acknowledge unread synced check-ins and record a simulated follow-up note. No automated clinical risk scoring or dosage adjustments are performed.</p>
+                <form id="clinician-note-form">
+                  <div class="field">
+                    <label for="clinician-note-input">Simulated clinician note</label>
+                    <textarea id="clinician-note-input"></textarea>
+                  </div>
+                  <div class="btn-row">
+                    <button type="submit" class="primary">Acknowledge unread and save note</button>
+                  </div>
+                </form>
+                <p id="clinician-ack-status" role="status"></p>
+              </div>
+
+              <div class="box">
+                <h2>Local descriptive summary</h2>
+                <p class="muted">Summarize synced check-in trends without transmitting data.</p>
+                <button class="primary" id="summary" type="button">Generate summary</button>
+                <p id="summary-output" role="status" style="white-space:pre-wrap;"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <span>MedTrack educational prototype</span>
+    <a href="#research">Research sources</a>
+  </footer>
+
+  <script src="./deepseek-api.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+
+    /* Accessibility Preferences */
+    const A11Y_KEY = 'medtrack-a11y-v1';
+    const defaultA11y = {
+      theme: 'light',
+      scale: '100',
+      spacing: 'normal',
+      links: 'normal',
+      motion: 'normal'
+    };
+    let a11y = { ...defaultA11y };
+
+    try {
+      const savedA11y = JSON.parse(localStorage.getItem(A11Y_KEY));
+      if (savedA11y && typeof savedA11y === 'object') {
+        a11y = { ...defaultA11y, ...savedA11y };
+      }
+    } catch {}
+
+    function applyA11y(announceText) {
+      const root = document.documentElement;
+      root.dataset.theme = a11y.theme;
+      root.dataset.scale = a11y.scale;
+      root.dataset.spacing = a11y.spacing;
+      root.dataset.links = a11y.links;
+      root.dataset.motion = a11y.motion;
+
+      document.querySelectorAll('[data-set-theme]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.setTheme === a11y.theme));
+      });
+      document.querySelectorAll('[data-set-scale]').forEach(btn => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.setScale === a11y.scale));
+      });
+
+      const spOn = a11y.spacing === 'wide';
+      $('toggle-spacing').setAttribute('aria-pressed', String(spOn));
+      $('toggle-spacing').textContent = 'Wide text spacing: ' + (spOn ? 'On' : 'Off');
+
+      const lnOn = a11y.links === 'underline';
+      $('toggle-links').setAttribute('aria-pressed', String(lnOn));
+      $('toggle-links').textContent = 'Underline all links: ' + (lnOn ? 'On' : 'Off');
+
+      const moOn = a11y.motion === 'reduced';
+      $('toggle-motion').setAttribute('aria-pressed', String(moOn));
+      $('toggle-motion').textContent = 'Reduce motion: ' + (moOn ? 'On' : 'Off');
+
+      try { localStorage.setItem(A11Y_KEY, JSON.stringify(a11y)); } catch {}
+      if (announceText) $('a11y-live').textContent = announceText;
+    }
+
+    $('a11y-toggle').addEventListener('click', () => {
+      const panel = $('a11y-panel');
+      const open = panel.hidden;
+      panel.hidden = !open;
+      $('a11y-toggle').setAttribute('aria-expanded', String(open));
+    });
+
+    document.querySelectorAll('[data-set-theme]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        a11y.theme = btn.dataset.setTheme;
+        applyA11y(`Theme changed to ${a11y.theme}.`);
+      });
+    });
+
+    document.querySelectorAll('[data-set-scale]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        a11y.scale = btn.dataset.setScale;
+        applyA11y(`Text size set to ${a11y.scale} percent.`);
+      });
+    });
+
+    $('toggle-spacing').addEventListener('click', () => {
+      a11y.spacing = a11y.spacing === 'wide' ? 'normal' : 'wide';
+      applyA11y(`Wide text spacing ${a11y.spacing === 'wide' ? 'enabled' : 'disabled'}.`);
+    });
+
+    $('toggle-links').addEventListener('click', () => {
+      a11y.links = a11y.links === 'underline' ? 'normal' : 'underline';
+      applyA11y(`Underline all links ${a11y.links === 'underline' ? 'enabled' : 'disabled'}.`);
+    });
+
+    $('toggle-motion').addEventListener('click', () => {
+      a11y.motion = a11y.motion === 'reduced' ? 'normal' : 'reduced';
+      applyA11y(`Reduce motion ${a11y.motion === 'reduced' ? 'enabled' : 'disabled'}.`);
+    });
+
+    $('reset-a11y').addEventListener('click', () => {
+      a11y = { ...defaultA11y };
+      applyA11y('Display settings reset to default.');
+    });
+
+    applyA11y();
+
+    /* Demo Data & State */
+    const CASES = {
+      steady: {
+        name: 'Alex P.',
+        episode: 'Day 7 post-appendectomy',
+        clinician: 'Dr. H. Patel (Simulated)',
+        procedure: 'appendix',
+        elapsed: 7,
+        alert: '',
+        entries: [
+          { id: 'e1', day: 'D1 · 09:00', pain: 6, sleep: 6, mood: 'Okay', note: 'Discharged home, resting.', obs: '36.9 °C', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'e2', day: 'D2 · 09:15', pain: 5, sleep: 6.5, mood: 'Okay', note: 'Walking indoors.', obs: '', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'e3', day: 'D3 · 09:05', pain: 5, sleep: 7, mood: 'Okay', note: 'Appetite returning.', obs: '', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'e4', day: 'D4 · 09:30', pain: 4, sleep: 7, mood: 'Good', note: 'Short walk outside.', obs: '2,100 steps', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'e5', day: 'D5 · 09:10', pain: 3, sleep: 8, mood: 'Good', note: 'Sleeping more comfortably.', obs: '', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'e6', day: 'D6 · 09:20', pain: 3, sleep: 7.5, mood: 'Good', note: 'No wound concerns.', obs: '', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'e7', day: 'D7 · 09:15', pain: 2, sleep: 8, mood: 'Good', note: 'Steady improvement.', obs: '36.7 °C', synced: true, review: 'unread', rev: 1, contact: false }
+        ],
+        meds: [
+          { id: 'm1', name: 'Scheduled oral analgesia (per discharge plan)', time: '08:00', status: 'Taken', updated: 'Today, 08:10' },
+          { id: 'm2', name: 'Scheduled oral analgesia (per discharge plan)', time: '14:00', status: 'Not recorded', updated: '—' },
+          { id: 'm3', name: 'Evening stool softener (per discharge plan)', time: '20:00', status: 'Not recorded', updated: '—' }
+        ],
+        clinicianNote: 'Reviewed Day 1–6 check-ins: pain trend decreasing as expected. Day 7 entry awaiting review.'
+      },
+      missed: {
+        name: 'Samira K.',
+        episode: 'Day 9 post-keyhole gallbladder removal',
+        clinician: 'Nurse Specialist R. Okafor (Simulated)',
+        procedure: 'gallbladder',
+        elapsed: 9,
+        alert: 'Simulation note: 2 scheduled check-ins were missed between Day 5 and Day 7.',
+        entries: [
+          { id: 'm-e1', day: 'D2 · 10:00', pain: 6, sleep: 5.5, mood: 'Okay', note: 'Shoulder tip discomfort.', obs: '', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'm-e2', day: 'D4 · 11:20', pain: 4, sleep: 7, mood: 'Good', note: 'Feeling brighter.', obs: '', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'm-e3', day: 'D8 · 16:40', pain: 3, sleep: 7.5, mood: 'Good', note: 'Missed two days while resting at family home.', obs: '36.8 °C', synced: true, review: 'unread', rev: 1, contact: false }
+        ],
+        meds: [
+          { id: 'mm1', name: 'Morning prescribed medication (per discharge plan)', time: '09:00', status: 'Taken', updated: 'Today, 09:05' },
+          { id: 'mm2', name: 'Afternoon prescribed medication (per discharge plan)', time: '15:00', status: 'Skipped', updated: 'Yesterday' }
+        ],
+        clinicianNote: 'Reminder sent to log check-ins when able. Day 8 entry synced and awaiting review.'
+      },
+      contact: {
+        name: 'David M.',
+        episode: 'Day 5 post-inguinal hernia repair',
+        clinician: 'Dr. H. Patel (Simulated)',
+        procedure: 'hernia',
+        elapsed: 5,
+        alert: 'Simulation note: Patient requested non-urgent follow-up contact on latest check-in.',
+        entries: [
+          { id: 'c-e1', day: 'D1 · 09:30', pain: 5, sleep: 6, mood: 'Good', note: 'Sore around dressing.', obs: '', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'c-e2', day: 'D3 · 10:15', pain: 5, sleep: 6, mood: 'Okay', note: 'Still stiff standing up.', obs: '', synced: true, review: 'reviewed', rev: 1, contact: false },
+          { id: 'c-e3', day: 'D5 · 08:50', pain: 6, sleep: 5, mood: 'Low', note: 'Increased ache after stairs; requesting callback.', obs: '37.1 °C', synced: true, review: 'unread', rev: 1, contact: true }
+        ],
+        meds: [
+          { id: 'cm1', name: 'Morning prescribed analgesia (per discharge plan)', time: '08:00', status: 'Taken', updated: 'Today, 08:02' },
+          { id: 'cm2', name: 'Evening prescribed analgesia (per discharge plan)', time: '20:00', status: 'Not recorded', updated: '—' }
+        ],
+        clinicianNote: 'Simulated follow-up contact request flagged in review queue.'
+      }
+    };
+
+    const STORE_KEY = 'medtrack-mvp-state-v2';
+    let state = {
+      role: 'patient',
+      activeCase: 'steady',
+      offline: false,
+      lastSync: 'Today, 09:15',
+      cases: JSON.parse(JSON.stringify(CASES))
+    };
+    let editingId = null;
+    let summaryRevision = 0;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (saved && saved.cases && saved.cases.steady) {
+        state = saved;
+      }
+    } catch {}
+
+    function persist() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function currentCase() {
+      return state.cases[state.activeCase] || state.cases.steady;
+    }
+
+    function invalidateSummary() {
+      summaryRevision++;
+      $('ai-output').textContent = '';
+      $('summary-output').textContent = '';
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    function render() {
+      const c = currentCase();
+      const entries = c.entries;
+      const queuedCount = entries.filter(e => !e.synced).length;
+      const isPatient = state.role === 'patient';
+
+      $('role-patient').setAttribute('aria-pressed', String(isPatient));
+      $('role-clinician').setAttribute('aria-pressed', String(!isPatient));
+      $('patient-shell').hidden = !isPatient;
+      $('patient-sidebar-nav').hidden = !isPatient;
+      $('clinician-shell').hidden = isPatient;
+      $('case-select').value = state.activeCase;
+
+      $('toggle-offline').textContent = 'Offline mode: ' + (state.offline ? 'On' : 'Off');
+      $('toggle-offline').setAttribute('aria-pressed', String(state.offline));
+      $('queue-count').textContent = queuedCount;
+      $('sync-now').hidden = queuedCount === 0;
+
+      $('banner-title').textContent = isPatient ? `${c.name} — Recovery dashboard` : `${c.name} — Clinician review`;
+      $('banner-subtitle').textContent = `${c.episode} · Assigned clinician: ${c.clinician}`;
+      if (state.offline) {
+        $('sync-status-pill').textContent = `Offline · ${queuedCount} queued locally`;
+      } else if (queuedCount > 0) {
+        $('sync-status-pill').textContent = `Online · ${queuedCount} pending sync`;
+      } else {
+        $('sync-status-pill').textContent = 'Online · Synced';
+      }
+
+      if (c.alert) {
+        $('case-alert').hidden = false;
+        $('case-alert').textContent = c.alert;
+      } else {
+        $('case-alert').hidden = true;
+      }
+
+      const latest = entries.at(-1);
+      $('pain-value').textContent = latest ? `${latest.pain}/10` : '—';
+      $('sleep-value').textContent = latest ? `${latest.sleep} h` : '—';
+      const unreadCount = entries.filter(e => e.synced && e.review === 'unread').length;
+      $('review-summary-value').textContent = unreadCount > 0 ? `${unreadCount} unread` : 'All reviewed';
+      $('last-sync-label').textContent = state.lastSync;
+
+      // Chart
+      $('chart').replaceChildren();
+      const recent = entries.slice(-7);
+      recent.forEach((e, i) => {
+        const col = document.createElement('div');
+        col.className = 'bar-col';
+
+        const num = document.createElement('span');
+        num.className = 'bar-num';
+        num.textContent = e.pain;
+
+        const bar = document.createElement('div');
+        bar.className = 'bar' + (!e.synced ? ' queued' : '');
+        bar.style.height = (e.pain * 8 + 4) + '%';
+
+        const lbl = document.createElement('span');
+        lbl.className = 'bar-lbl';
+        lbl.textContent = e.day.split('·')[0].trim() || ('#' + (i + 1));
+
+        col.append(num, bar, lbl);
+        $('chart').append(col);
+      });
+      $('chart-text').textContent = 'Recent pain scores: ' + recent.map(e => `${e.pain}/10 (${e.synced ? 'synced' : 'queued'})`).join(', ') + '.';
+
+      // Patient History Table
+      const tbody = $('patient-history-body');
+      tbody.replaceChildren();
+      entries.forEach(e => {
+        const tr = document.createElement('tr');
+
+        const tdDay = document.createElement('td');
+        tdDay.innerHTML = `<strong>${escapeHtml(e.day)}</strong><div class="field-hint">Rev ${e.rev}</div>`;
+
+        const tdPain = document.createElement('td');
+        tdPain.textContent = `${e.pain}/10`;
+
+        const tdSleep = document.createElement('td');
+        tdSleep.textContent = `${e.sleep} h`;
+
+        const tdMood = document.createElement('td');
+        tdMood.innerHTML = `<div>${escapeHtml(e.mood)}${e.contact ? ' · <span class="status-alert">Callback requested</span>' : ''}</div>` +
+          (e.note ? `<div class="field-hint">${escapeHtml(e.note)}</div>` : '');
+
+        const tdObs = document.createElement('td');
+        tdObs.textContent = e.obs || '—';
+
+        const tdSync = document.createElement('td');
+        if (!e.synced) {
+          tdSync.innerHTML = `<span class="status-queued">Queued (offline)</span>`;
+        } else if (e.review === 'reviewed') {
+          tdSync.innerHTML = `<span class="status-synced">Synced · Reviewed</span>`;
+        } else {
+          tdSync.textContent = 'Synced · Unread';
+        }
+
+        const tdAct = document.createElement('td');
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'sm';
+        editBtn.textContent = 'Edit';
+        editBtn.setAttribute('aria-label', `Edit check-in from ${e.day}`);
+        editBtn.addEventListener('click', () => startEdit(e));
+        tdAct.append(editBtn);
+
+        tr.append(tdDay, tdPain, tdSleep, tdMood, tdObs, tdSync, tdAct);
+        tbody.append(tr);
+      });
+
+      // Medications List
+      const medList = $('med-list');
+      medList.replaceChildren();
+      c.meds.forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'med-row';
+
+        const info = document.createElement('div');
+        info.innerHTML = `<strong>${escapeHtml(m.name)}</strong><div class="field-hint">Scheduled: ${escapeHtml(m.time)} · Status: ${escapeHtml(m.status)} (${escapeHtml(m.updated)})</div>`;
+
+        const actions = document.createElement('div');
+        actions.className = 'btn-row';
+        ['Taken', 'Skipped', 'Not recorded'].forEach(st => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sm' + (m.status === st ? ' primary' : '');
+          btn.textContent = st;
+          btn.setAttribute('aria-pressed', String(m.status === st));
+          btn.addEventListener('click', () => {
+            m.status = st;
+            m.updated = state.offline ? 'Queued offline' : 'Just now';
+            $('med-status').textContent = `Updated "${m.name}" to ${st}.`;
+            persist();
+            render();
+          });
+          actions.append(btn);
+        });
+
+        row.append(info, actions);
+        medList.append(row);
+      });
+
+      // Clinician Review Queue (synced entries ONLY)
+      const filter = $('review-filter').value;
+      const clinBody = $('clinician-entries');
+      clinBody.replaceChildren();
+      const syncedEntries = entries.filter(e => e.synced && (filter === 'all' || e.review === filter));
+
+      if (syncedEntries.length === 0) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td colspan="5" class="muted">No synced entries match the current filter.</td>`;
+        clinBody.append(tr);
+      } else {
+        syncedEntries.forEach(e => {
+          const tr = document.createElement('tr');
+
+          const tdEntry = document.createElement('td');
+          tdEntry.innerHTML = `<strong>${escapeHtml(e.day)}</strong><div class="field-hint">Rev ${e.rev}</div>`;
+
+          const tdMetrics = document.createElement('td');
+          tdMetrics.textContent = `Pain ${e.pain}/10 · Sleep ${e.sleep}h · ${e.mood}`;
+
+          const tdNotes = document.createElement('td');
+          tdNotes.innerHTML = (e.contact ? `<div class="status-alert">Patient requested contact</div>` : '') +
+            `<div>${escapeHtml(e.note || 'No notes')}</div>` +
+            (e.obs ? `<div class="field-hint">Observation: ${escapeHtml(e.obs)}</div>` : '');
+
+          const tdStatus = document.createElement('td');
+          tdStatus.innerHTML = e.review === 'reviewed'
+            ? `<span class="status-synced">Reviewed</span>`
+            : `<span class="status-queued">Unread</span>`;
+
+          const tdBtn = document.createElement('td');
+          const ackBtn = document.createElement('button');
+          ackBtn.type = 'button';
+          ackBtn.className = 'sm';
+          ackBtn.textContent = e.review === 'reviewed' ? 'Mark unread' : 'Acknowledge';
+          ackBtn.addEventListener('click', () => {
+            e.review = e.review === 'reviewed' ? 'unread' : 'reviewed';
+            persist();
+            render();
+          });
+          tdBtn.append(ackBtn);
+
+          tr.append(tdEntry, tdMetrics, tdNotes, tdStatus, tdBtn);
+          clinBody.append(tr);
+        });
+      }
+
+      $('clinician-med-summary').textContent = c.meds.map(m => `${m.name} (${m.time}): ${m.status}`).join(' · ');
+      if (!$('clinician-note-input').value) {
+        $('clinician-note-input').value = c.clinicianNote || '';
+      }
+
+      $('report-preview').textContent = buildReportText();
+    }
+
+    function startEdit(entry) {
+      editingId = entry.id;
+      $('edit-title').textContent = `Edit ${entry.day} (currently Rev ${entry.rev})`;
+      $('edit-pain').value = entry.pain;
+      $('edit-sleep').value = entry.sleep;
+      $('edit-mood').value = entry.mood;
+      $('edit-note').value = entry.note || '';
+      $('edit-panel').hidden = false;
+      $('edit-pain').focus();
+    }
+
+    $('cancel-edit').addEventListener('click', () => {
+      editingId = null;
+      $('edit-panel').hidden = true;
+    });
+
+    $('edit-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const c = currentCase();
+      const target = c.entries.find(item => item.id === editingId);
+      if (target) {
+        target.pain = Number($('edit-pain').value);
+        target.sleep = Number($('edit-sleep').value);
+        target.mood = $('edit-mood').value;
+        target.note = $('edit-note').value.trim();
+        target.rev += 1;
+        target.synced = !state.offline;
+        target.review = 'unread';
+        if (!state.offline) state.lastSync = 'Just now';
+        invalidateSummary();
+        persist();
+      }
+      editingId = null;
+      $('edit-panel').hidden = true;
+      render();
+    });
+
+    $('role-patient').addEventListener('click', () => { state.role = 'patient'; persist(); render(); });
+    $('role-clinician').addEventListener('click', () => { state.role = 'clinician'; persist(); render(); });
+
+    $('case-select').addEventListener('change', e => {
+      state.activeCase = e.target.value;
+      editingId = null;
+      $('edit-panel').hidden = true;
+      $('clinician-note-input').value = '';
+      $('procedure').value = currentCase().procedure;
+      $('elapsed').value = currentCase().elapsed;
+      referenceView();
+      invalidateSummary();
+      persist();
+      render();
+    });
+
+    $('toggle-offline').addEventListener('click', () => {
+      state.offline = !state.offline;
+      if (!state.offline) {
+        syncAllQueued();
+      } else {
+        persist();
+        render();
+      }
+    });
+
+    function syncAllQueued() {
+      const c = currentCase();
+      let count = 0;
+      c.entries.forEach(e => {
+        if (!e.synced) {
+          e.synced = true;
+          count++;
+        }
+      });
+      if (count > 0) {
+        state.lastSync = 'Just now';
+        $('saved').textContent = `${count} queued check-in(s) synchronized to the demo clinician queue.`;
+      }
+      persist();
+      render();
+    }
+
+    $('sync-now').addEventListener('click', () => {
+      state.offline = false;
+      syncAllQueued();
+    });
+
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-tab]').forEach(t => {
+        const active = t === b;
+        t.setAttribute('aria-pressed', String(active));
+        $(t.dataset.tab).hidden = !active;
+      });
+    }));
+
+    $('form').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!$('form').reportValidity()) return;
+      const c = currentCase();
+      const obsType = $('obs-type').value;
+      const obsVal = $('obs-val').value.trim();
+      const obsFormatted = obsType && obsVal ? `${obsVal} ${obsType.replace(/^.*\((.*)\)$/, '$1')}` : '';
+      const nextDayNum = c.entries.length + 1;
+
+      c.entries.push({
+        id: 'entry-' + Date.now(),
+        day: `D${nextDayNum} · Now`,
+        pain: Number($('pain').value),
+        sleep: Number($('sleep').value),
+        mood: $('mood').value,
+        note: $('checkin-note').value.trim(),
+        obs: obsFormatted,
+        synced: !state.offline,
+        review: 'unread',
+        rev: 1,
+        contact: $('request-contact').checked
+      });
+
+      if ($('request-contact').checked) {
+        c.alert = 'Simulation note: Patient requested non-urgent follow-up contact on latest check-in.';
+      }
+
+      if (state.offline) {
+        $('saved').textContent = 'Offline mode active: check-in saved locally as Queued. It will not appear in the clinician queue until synced.';
+      } else {
+        state.lastSync = 'Just now';
+        $('saved').textContent = 'Check-in saved and synced to the demo clinician review queue.';
+      }
+
+      $('checkin-note').value = '';
+      $('obs-val').value = '';
+      $('request-contact').checked = false;
+      invalidateSummary();
+      persist();
+      render();
+    });
+
+    $('med-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const c = currentCase();
+      c.meds.push({
+        id: 'med-' + Date.now(),
+        name: $('med-name').value.trim(),
+        time: $('med-time').value.trim(),
+        status: 'Not recorded',
+        updated: 'Added just now'
+      });
+      $('med-name').value = '';
+      $('med-status').textContent = 'Scheduled medication item added.';
+      persist();
+      render();
+    });
+
+    $('review-filter').addEventListener('change', render);
+
+    $('clinician-note-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const c = currentCase();
+      let ackCount = 0;
+      c.entries.forEach(item => {
+        if (item.synced && item.review === 'unread') {
+          item.review = 'reviewed';
+          ackCount++;
+        }
+      });
+      c.clinicianNote = $('clinician-note-input').value.trim();
+      $('clinician-ack-status').textContent = `Acknowledged ${ackCount} synced entry(s) and updated clinician note.`;
+      persist();
+      render();
+    });
+
+    $('summary').addEventListener('click', () => {
+      const synced = currentCase().entries.filter(e => e.synced);
+      if (!synced.length) {
+        $('summary-output').textContent = 'No synced entries available for summary.';
+        return;
+      }
+      const first = synced[0], last = synced.at(-1);
+      $('summary-output').textContent =
+        `Fictional sample (${currentCase().name}): across ${synced.length} synced check-in(s), pain went from ` +
+        `${first.pain}/10 to ${last.pain}/10, and sleep from ${first.sleep}h to ${last.sleep}h. ` +
+        `Descriptive observations only—not a clinical assessment.`;
+    });
+
+    function buildReportText() {
+      const c = currentCase();
+      const synced = c.entries.filter(e => e.synced);
+      const lines = [
+        'MEDTRACK — FICTIONAL EDUCATIONAL DEMO REPORT',
+        'NOT A REAL PATIENT RECORD · NOT FOR CLINICAL USE',
+        '----------------------------------------------------',
+        `Fictional Patient: ${c.name}`,
+        `Episode: ${c.episode}`,
+        `Assigned Clinician: ${c.clinician}`,
+        `Last Sync: ${state.lastSync}`,
+        '',
+        'SYNCED CHECK-IN HISTORY',
+        ...synced.map(e => `${e.day} (Rev ${e.rev}): Pain ${e.pain}/10 | Sleep ${e.sleep}h | Mood: ${e.mood} | Status: ${e.review}${e.obs ? ' | Obs: ' + e.obs : ''}${e.note ? ' | Note: ' + e.note : ''}`),
+        '',
+        'MEDICATION LOG (SELF-REPORTED STATUS)',
+        ...c.meds.map(m => `${m.time} - ${m.name}: ${m.status} (${m.updated})`),
+        '',
+        'SIMULATED CLINICIAN NOTE',
+        c.clinicianNote || 'None recorded.'
+      ];
+      return lines.join('\n');
+    }
+
+    $('share-clinician-btn').addEventListener('click', () => {
+      syncAllQueued();
+      $('share-status').textContent = 'Synced demo report is available in the clinician view.';
+    });
+
+    $('download-report-btn').addEventListener('click', () => {
+      const blob = new Blob([buildReportText()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `medtrack-demo-report-${state.activeCase}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      $('share-status').textContent = 'Downloaded fictional demo report.';
+    });
+
+    $('reset').addEventListener('click', () => {
+      state = {
+        role: state.role,
+        activeCase: 'steady',
+        offline: false,
+        lastSync: 'Today, 09:15',
+        cases: JSON.parse(JSON.stringify(CASES))
+      };
+      editingId = null;
+      $('edit-panel').hidden = true;
+      $('form').reset();
+      $('recovery-form').reset();
+      $('ai-key').value = '';
+      $('ai-consent').checked = false;
+      $('clinician-note-input').value = '';
+      $('saved').textContent = 'Demo data reset to initial state.';
+      $('recovery-status').textContent = '';
+      $('share-status').textContent = '';
+      $('clinician-ack-status').textContent = '';
+      invalidateSummary();
+      try {
+        localStorage.removeItem(STORE_KEY);
+        localStorage.removeItem(profileKey);
+      } catch {}
+      referenceView();
+      render();
+    });
+
+    const references = {
+      brokenleg: {"range":"6–12 weeks","detail":"Bone healing reference; rehabilitation may take longer.","source":"https://www.nhs.uk/conditions/broken-leg/","focus":"Mobility and daily activities"},
+      ankle: {"range":"6–8 weeks","detail":"Bone healing reference, not clearance to bear weight.","source":"https://www.nhs.uk/conditions/broken-ankle/","focus":"Mobility and swelling observations"},
+      cold: {"range":"1–2 weeks","detail":"General time to begin feeling better.","source":"https://www.nhs.uk/conditions/common-cold/","focus":"Reported symptoms and energy"},
+      flu: {"range":"Varies","detail":"See NHS guidance for symptom duration and when to seek help.","source":"https://www.nhs.uk/conditions/flu/","focus":"Reported symptoms and fatigue"},
+      sprain: {"range":"Varies","detail":"See NHS guidance; severity affects recovery.","source":"https://www.nhs.uk/conditions/sprains-and-strains/","focus":"Mobility and discomfort"},
+      gastro: {"range":"Varies","detail":"See NHS guidance for typical symptom duration.","source":"https://www.nhs.uk/conditions/diarrhoea-and-vomiting/","focus":"Appetite and reported symptoms"},
+      covid: {"range":"Varies","detail":"Recovery duration varies; see NHS guidance.","source":"https://www.nhs.uk/conditions/covid-19/","focus":"Fatigue and reported symptoms"},
+      chest: {"range":"Varies","detail":"See NHS guidance; symptoms can persist.","source":"https://www.nhs.uk/conditions/chest-infection/","focus":"Reported symptoms and energy"},
+      appendix: {
+        range: '1–2 weeks',
+        detail: 'Typical recovery from appendicitis; some people take longer, including after complications.',
+        source: 'https://www.nhs.uk/conditions/appendicitis/'
+      },
+      hernia: {
+        range: '4–6 weeks',
+        detail: 'Typical recovery following inguinal hernia repair; recovery can take longer.',
+        source: 'https://www.nhs.uk/tests-and-treatments/inguinal-hernia-repair/'
+      },
+      gallbladder: {
+        range: 'About 2 weeks',
+        detail: 'General full-recovery reference for keyhole gallbladder removal, not open surgery.',
+        source: 'https://www.plymouthhospitals.nhs.uk/display-pil/pil-laparoscopic-cholecystectomy-gallstones-8521/'
+      },
+      other: {
+        range: 'No reference available',
+        detail: 'This demo does not have a verified reference for this procedure. Ask the treating team for an appropriate estimate.',
+        source: 'https://www.nhs.uk/tests-and-treatments/having-surgery/recovery/'
+      }
+    };
+
+    const profileFields = ['procedure', 'elapsed', 'ageband', 'weight', 'mobility', 'appetite', 'fatigue', 'wound', 'trend', 'followup'];
+    const profileKey = 'medtrack-fiction-profile-v2';
+    const recoveryForm = $('recovery-form');
+
+    function referenceView() {
+      const r = references[$('procedure').value] || references.other;
+      $('reference-range').textContent = r.range;
+      $('reference-detail').textContent = r.detail;
+      $('reference-source').href = r.source;
+      $('recovery-focus').textContent = 'Track: ' + (r.focus || 'reported pain, mobility, energy and daily observations') + '.';
+    }
+
+    function profile() {
+      return Object.fromEntries(profileFields.map(id => [id, $(id).value]));
+    }
+
+    try {
+      const old = JSON.parse(localStorage.getItem(profileKey));
+      if (old && typeof old === 'object') {
+        for (const id of profileFields) {
+          if (typeof old[id] === 'string') {
+            const el = $(id);
+            if (el.tagName !== 'SELECT' || Array.from(el.options).some(o => o.value === old[id])) {
+              el.value = old[id];
+            }
+          }
+        }
+      }
+    } catch {}
+
+    function saveProfile() {
+      if (!recoveryForm.reportValidity()) return false;
+      try {
+        localStorage.setItem(profileKey, JSON.stringify(profile()));
+        $('recovery-status').textContent = 'Questionnaire saved locally.';
+      } catch {
+        $('recovery-status').textContent = 'Questionnaire available for this session only.';
+      }
+      referenceView();
+      return true;
+    }
+
+    recoveryForm.addEventListener('submit', e => { e.preventDefault(); localRecovery(); });
+    recoveryForm.addEventListener('input', () => {
+      invalidateSummary();
+      $('recovery-status').textContent = 'Unsaved changes.';
+      referenceView();
+    });
+
+    function recoveryPayload() {
+      const p = profile(), last = currentCase().entries.at(-1);
+      const matching = currentCase().procedure === p.procedure;
+      return {
+        procedure: $('procedure').selectedOptions[0].textContent,
+        elapsed: Number(p.elapsed),
+        mobility: p.mobility,
+        appetite: p.appetite,
+        fatigue: p.fatigue,
+        wound: p.wound,
+        trend: p.trend,
+        followup: p.followup,
+        pain: matching ? last.pain : 'Not recorded',
+        sleep: matching ? last.sleep : 'Not recorded',
+        mood: matching ? last.mood : 'Not recorded'
+      };
+    }
+
+    function localRecovery() {
+      if (!saveProfile()) return;
+      invalidateSummary();
+      const p = recoveryPayload();
+      $('ai-output').textContent =
+        'Local summary (not AI): Fictional check-in at day ' + p.elapsed +
+        '. Reported change: ' + p.trend + '. Mobility: ' + p.mobility +
+        '. Pain: ' + (typeof p.pain === 'number' ? p.pain + '/10' : p.pain) + '; sleep: ' + (typeof p.sleep === 'number' ? p.sleep + ' hours' : p.sleep) + '; mood: ' + p.mood +
+        '. Fatigue: ' + p.fatigue + '. Follow-up: ' + p.followup +
+        '. The published reference above is general information, not an individual forecast.';
+    }
+
+    $('local-recovery').addEventListener('click', localRecovery);
+
+    $('speak-summary').addEventListener('click', () => {
+      const text = $('ai-output').textContent.trim();
+      if (!text) {
+        $('ai-output').textContent = 'Generate a local or AI summary first to read it aloud.';
+        return;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+      }
+    });
+
+    $('ai-summary').addEventListener('click', async () => {
+      if (!saveProfile()) return;
+      if (!$('ai-consent').checked) {
+        $('ai-output').textContent = 'Confirm that the data is fictional before sending.';
+        return;
+      }
+      const revision = ++summaryRevision;
+      const b = $('ai-summary');
+      b.disabled = true;
+      $('ai-output').textContent = 'Requesting a fictional recovery summary…';
+      try {
+        const direct = window.MedTrackAI;
+        if (!direct) throw Error('AI script missing');
+        const summary = await direct.summarize(recoveryPayload(), $('ai-key').value);
+        if (revision === summaryRevision) {
+          $('ai-output').textContent = 'AI-generated fictional report:\n\n' + summary;
+        }
+      } catch (error) {
+        if (revision === summaryRevision) {
+          $('ai-output').textContent =
+            'AI unavailable. ' +
+            (error instanceof TypeError ? 'Check network access and provider CORS support.' : error.message) +
+            ' Use the local summary if needed.';
+        }
+      } finally {
+        b.disabled = false;
+      }
+    });
+
+    referenceView();
+    render();
+
+    function navigate() {
+      const hash = location.hash;
+      if (hash === '#main') {
+        $('main').focus();
+        return;
+      }
+      const app = hash === '#dashboard' || hash === '#recovery';
+      if (hash === '#recovery') { state.role = 'patient'; render(); document.querySelector('[data-tab="recovery"]').click(); }
+      $('home-view').hidden = app;
+      $('dashboard-view').hidden = !app;
+      $('home-link').setAttribute('aria-current', app ? 'false' : 'page');
+      $('dashboard-link').setAttribute('aria-current', app ? 'page' : 'false');
+      if (hash === '#research') $('research').scrollIntoView();
+      else window.scrollTo(0, 0);
+    }
+
+    window.addEventListener('hashchange', navigate);
+    navigate();
+  </script>
+</body>
+</html>

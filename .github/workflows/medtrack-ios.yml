@@ -1,0 +1,44 @@
+name: Build MedTrack IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'deepseek-api.js'
+      - 'ios/**'
+      - '.github/workflows/medtrack-ios.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Bundle website and icon
+        run: python3 ios/prepare.py
+      - name: Generate project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build unsigned iOS app
+        working-directory: ios
+        run: xcodebuild -project MedTrack.xcodeproj -scheme MedTrack -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          mkdir -p build/Payload
+          cp -R build/Build/Products/Release-iphoneos/MedTrack.app build/Payload/
+          test -f build/Payload/MedTrack.app/Web/index.html
+          test -f build/Payload/MedTrack.app/Web/deepseek-api.js
+          cd build
+          ditto -c -k --keepParent Payload MedTrack.ipa
+          unzip -t MedTrack.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MedTrack-IPA
+          path: ios/build/MedTrack.ipa
+          if-no-files-found: error
