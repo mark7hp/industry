@@ -8,7 +8,7 @@
   const API_KEY = ""; // Keep blank for browser-only entry; do not publish private keys.
 
   const configured = (key = "") => Boolean((key.trim() || API_KEY.trim()) && MODEL.trim() && MODEL !== "YOUR_MODEL_ID");
-  const systemPrompt = "Summarize invented adult injury, illness and postoperative recovery demo records in plain text. Describe only the supplied observations, reported changes and missing information. Do not diagnose, infer healing status, give treatment or medication advice, recommend weight changes, calculate risks or predict an individual recovery date. State that individual recovery time cannot be inferred from these records. Published general NHS timelines are displayed separately. Do not introduce numbers not supplied. This is an educational demonstration, not medical advice.";
+  const systemPrompt = "Summarize invented adult injury, illness and postoperative recovery demo records in plain text with these headings: Recovery overview; Reported progress; Support needs; Next check-in; Questions for the care team; Recovery timeline. Describe only supplied observations. In Support needs, identify reported difficulties and possible topics to discuss with a clinician or trusted caregiver, without prescribing care. In Next check-in, suggest which existing questionnaire fields to record again and what information is missing. In Questions for the care team, give up to three useful questions about follow-up, activity restrictions or expected recovery as relevant. In Recovery timeline, explain that the separately displayed NHS reference is general and an individual recovery date cannot be inferred. Do not diagnose, infer healing status, give treatment or medication advice, recommend weight changes, calculate risks or predict recovery dates. Do not invent numbers or facts. This is an educational demonstration, not medical advice.";
 
   async function summarize(record, key = "") {
     if (!configured(key)) throw new Error("Set MODEL in deepseek-api.js and enter your API key.");
@@ -24,7 +24,7 @@
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
       credentials: "omit", redirect: "error", cache: "no-store",
       signal: AbortSignal.timeout(35000),
-      body: JSON.stringify({ model: MODEL, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: JSON.stringify(data) }], max_tokens: 500 })
+      body: JSON.stringify({ model: MODEL, messages: [{ role: "system", content: systemPrompt }, { role: "user", content: JSON.stringify(data) }], max_tokens: 750 })
     });
     if (!response.ok) throw new Error("AI provider returned HTTP " + response.status);
     const result = await response.json();
