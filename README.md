@@ -7,6 +7,24 @@
 
 The whole website is contained in [index.html](index.html), including its CSS and JavaScript. Open the file in a browser or publish the repository root on any static host. No npm, database or backend required. The dashboard uses fictional data and a local summary, not live AI. The original research and proposed future architecture below remain for reference. A single HTML file does not provide reliable service-worker offline caching or full PWA installation support; a secure live DeepSeek connection would also require a server-side endpoint. Do not embed API keys in HTML.
 
+
+## Current recovery questionnaire and optional live AI
+
+The entire website remains in index.html. Open it directly for the local summary or run the optional standard-library Python API server for live AI. The server is bound to loopback only, not suitable for public deployment. Configure your own trusted OpenAI-compatible provider using environment variables; the browser never receives the secret.
+
+```bash
+export AI_BASE_URL='https://api.deepseek.com'
+export AI_MODEL='YOUR_PROVIDER_MODEL_ID'
+read -rs -p 'API key: ' AI_API_KEY; echo; export AI_API_KEY
+python3 api.py
+```
+
+Open http://127.0.0.1:8080. For an OpenAI-compatible gateway with a /v1 prefix, include /v1 in AI_BASE_URL. Do not append /chat/completions; the server adds it. Static hosting has no live AI endpoint. No keys in source, browser storage or GitHub. For internet deployment, implement authenticated server-side access, HTTPS, abuse controls and spending limits separately.
+
+The questionnaire is strictly for fictional adult cases. It collects procedure, elapsed days, optional fictional age group and weight, mobility, appetite, fatigue, wound observations, reported change and follow-up. Pain, sleep and mood come from existing fictional check-ins. Only the structured non-identifying observations are sent after explicit confirmation; weight and age group are not sent or used to estimate recovery. Published NHS reference periods are displayed from fixed sources and never converted into a personal countdown. AI writes a descriptive handover; it is not a clinical decision tool. Do not enter actual health information. No real patient records are used in the demo.
+
+References: [NHS appendicitis](https://www.nhs.uk/conditions/appendicitis/), [NHS inguinal hernia repair](https://www.nhs.uk/tests-and-treatments/inguinal-hernia-repair/), [University Hospitals Plymouth keyhole gallbladder removal](https://www.plymouthhospitals.nhs.uk/display-pil/pil-laparoscopic-cholecystectomy-gallstones-8521/). The ranges refer to different procedures and contexts, not MedTrack predictions.
+
 ## 1. Purpose and problem
 
 MedTrack is an installable progressive web application (PWA) designed to demonstrate how adults recovering from surgery could record their progress at home and share it with an assigned care team. The goal is to improve the visibility and organization of recovery information between appointments, not to replace professional assessment.
