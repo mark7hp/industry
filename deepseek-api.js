@@ -8,7 +8,7 @@
   const API_KEY = ""; // Keep blank for browser-only entry; do not publish private keys.
 
   const configured = (key = "") => Boolean((key.trim() || API_KEY.trim()) && MODEL.trim() && MODEL !== "YOUR_MODEL_ID");
-  const systemPrompt = "Summarize invented adult postoperative demo records in plain text. Describe only the supplied observations, reported changes and missing information. Do not diagnose, infer healing status, give treatment or medication advice, recommend weight changes, calculate risks or predict an individual recovery date. State that individual recovery time cannot be inferred from these records. Published general NHS timelines are displayed separately. Do not introduce numbers not supplied. This is an educational demonstration, not medical advice.";
+  const systemPrompt = "Summarize invented adult injury, illness and postoperative recovery demo records in plain text. Describe only the supplied observations, reported changes and missing information. Do not diagnose, infer healing status, give treatment or medication advice, recommend weight changes, calculate risks or predict an individual recovery date. State that individual recovery time cannot be inferred from these records. Published general NHS timelines are displayed separately. Do not introduce numbers not supplied. This is an educational demonstration, not medical advice.";
 
   async function summarize(record, key = "") {
     if (!configured(key)) throw new Error("Set MODEL in deepseek-api.js and enter your API key.");
