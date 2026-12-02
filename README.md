@@ -3,36 +3,15 @@
 > **Status:** Static educational prototype implemented · Research checked 2 December 2026.
 > **Demo only.** Not a medical device claim, diagnostic service, emergency service or live NHS integration. All patient-facing demonstration records are fictional.
 
-## Run the current demo
+## Run on GitHub Pages
 
-The website is in [index.html](index.html) with its CSS and dashboard logic embedded. The separate [deepseek-api.js](deepseek-api.js) is the optional browser AI configuration. No npm, database or framework is required. Open the HTML directly for the local non-AI summary. Full PWA installation and offline service-worker caching are not implemented.
+The current demo is entirely static: [index.html](index.html) contains the website, CSS and dashboard logic; [deepseek-api.js](deepseek-api.js) contains the AI integration. No Python, Node.js, build step, database or backend is needed. Full offline service-worker caching and PWA installation are not implemented.
 
-## Configure DeepSeek or an OpenAI-compatible API (local testing only)
+1. In the repository's Settings → Pages, if Pages is available for your repository and plan, choose Deploy from a branch, select main and / (root), then Save.
+2. Edit `deepseek-api.js`: set `API_BASE_URL` to your trusted HTTPS OpenAI-compatible API base (including `/v1` if required), and `MODEL` to the provider's exact model ID. Do not append `/chat/completions`; the script adds it.
+3. Keep `API_KEY` empty. On the published website, open the demo → Recovery plan, enter your own limited test API key in the password field, confirm the records are fictional, and select Generate AI summary.
 
-1. Download or clone this repository and edit `deepseek-api.js` on your own computer.
-2. Set `API_BASE_URL` to the trusted HTTPS API base (include `/v1` if your provider requires it), `MODEL` to your provider's exact model ID and `API_KEY` to your own test key in the local copy. Do not append `/chat/completions`; the script adds it.
-3. In the project directory run:
-
-```bash
-python3 -m http.server 8000 --bind 127.0.0.1
-```
-
-4. Open http://127.0.0.1:8000, go to Open demo → Recovery plan, complete the fictional questionnaire, confirm consent and select Generate AI summary.
-
-**Do not commit or publish a real key.** Anyone who can load the JavaScript can read its contents, including on a private-repository website. Local-only checks prevent the app from making direct AI requests on a public host but cannot hide a published key. The direct mode also requires the provider to support browser CORS requests. Use a limited test key where available, and revoke it if exposed. The demo has not been tested against a live provider. Only fictional data may be sent.
-
-### Optional safer server mode
-
-Leave the JavaScript key blank, then run the existing standard-library local backend:
-
-```bash
-export AI_BASE_URL='https://api.deepseek.com'
-export AI_MODEL='YOUR_PROVIDER_MODEL_ID'
-read -rs -p 'API key: ' AI_API_KEY; echo; export AI_API_KEY
-python3 api.py
-```
-
-Open http://127.0.0.1:8080. This keeps the key out of browser code and avoids browser CORS restrictions. The server is bound to loopback, not intended for public deployment. Public live AI requires an authenticated backend, HTTPS, abuse controls and spending limits. The local non-AI summary works without a key or backend.
+The browser sends the request directly to the selected provider, so the provider must permit browser CORS requests from your website. No proxy is used. Keys entered into the page are not saved to local storage, but are accessible to the running page and transmitted to the configured provider. Do not publish a real key in JavaScript or commit it to GitHub; it is visible to site visitors. The local non-AI summary works without a key or network. GitHub Pages availability/deployment and live API requests have not been verified.
 
 The questionnaire is strictly for fictional adult cases. It collects procedure, elapsed days, optional fictional age group and weight, mobility, appetite, fatigue, wound observations, reported change and follow-up. Pain, sleep and mood come from existing fictional check-ins. Only the structured non-identifying observations are sent after explicit confirmation; weight and age group are not sent or used to estimate recovery. Published NHS reference periods are displayed from fixed sources and never converted into a personal countdown. AI writes a descriptive handover; it is not a clinical decision tool. Do not enter actual health information. No real patient records are used in the demo.
 
@@ -40,7 +19,7 @@ References: [NHS appendicitis](https://www.nhs.uk/conditions/appendicitis/), [NH
 
 ## 1. Purpose and problem
 
-MedTrack is an installable progressive web application (PWA) designed to demonstrate how adults recovering from surgery could record their progress at home and share it with an assigned care team. The goal is to improve the visibility and organization of recovery information between appointments, not to replace professional assessment.
+MedTrack is a static web app prototype intended to evolve into a progressive web application (PWA), designed to demonstrate how adults recovering from surgery could record their progress at home and share it with an assigned care team. The goal is to improve the visibility and organization of recovery information between appointments, not to replace professional assessment.
 
 The primary audience is a simulated adult postoperative patient and a simulated clinician. A responsive, accessible interface should support phones, tablets and desktop browsers without requiring a native app.
 
@@ -116,7 +95,7 @@ flowchart TD
 
 Offline entries must never appear as received by a clinician until the API acknowledges them. The app is not continuously monitored, and it must not give a false reassurance that a patient is safe.
 
-## 6. Proposed architecture
+## 6. Future architecture (not required for this static demo)
 
 | Layer | Proposed choice |
 | --- | --- |
@@ -154,7 +133,7 @@ docs/               Evidence, diagrams, risk register, testing
 
 API proposal: GET /api/patients, GET /api/patients/:id/check-ins, POST /api/check-ins, POST /api/check-ins/:id/review, GET /api/patients/:id/report. Enforce roles and assignments on every endpoint. Use idempotency keys to prevent duplicate submissions and surface conflicts rather than silently overwriting records.
 
-## 7. Development roadmap
+## 7. Future development roadmap
 
 | Phase | Deliverable | Acceptance criteria |
 | --- | --- | --- |
