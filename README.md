@@ -5,12 +5,25 @@
 
 ## Run the current demo
 
-The whole website is contained in [index.html](index.html), including its CSS and JavaScript. Open the file in a browser or publish the repository root on any static host. No npm, database or backend required. The dashboard uses fictional data and a local summary, not live AI. The original research and proposed future architecture below remain for reference. A single HTML file does not provide reliable service-worker offline caching or full PWA installation support; a secure live DeepSeek connection would also require a server-side endpoint. Do not embed API keys in HTML.
+The website is in [index.html](index.html) with its CSS and dashboard logic embedded. The separate [deepseek-api.js](deepseek-api.js) is the optional browser AI configuration. No npm, database or framework is required. Open the HTML directly for the local non-AI summary. Full PWA installation and offline service-worker caching are not implemented.
 
+## Configure DeepSeek or an OpenAI-compatible API (local testing only)
 
-## Current recovery questionnaire and optional live AI
+1. Download or clone this repository and edit `deepseek-api.js` on your own computer.
+2. Set `API_BASE_URL` to the trusted HTTPS API base (include `/v1` if your provider requires it), `MODEL` to your provider's exact model ID and `API_KEY` to your own test key in the local copy. Do not append `/chat/completions`; the script adds it.
+3. In the project directory run:
 
-The entire website remains in index.html. Open it directly for the local summary or run the optional standard-library Python API server for live AI. The server is bound to loopback only, not suitable for public deployment. Configure your own trusted OpenAI-compatible provider using environment variables; the browser never receives the secret.
+```bash
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+4. Open http://127.0.0.1:8000, go to Open demo → Recovery plan, complete the fictional questionnaire, confirm consent and select Generate AI summary.
+
+**Do not commit or publish a real key.** Anyone who can load the JavaScript can read its contents, including on a private-repository website. Local-only checks prevent the app from making direct AI requests on a public host but cannot hide a published key. The direct mode also requires the provider to support browser CORS requests. Use a limited test key where available, and revoke it if exposed. The demo has not been tested against a live provider. Only fictional data may be sent.
+
+### Optional safer server mode
+
+Leave the JavaScript key blank, then run the existing standard-library local backend:
 
 ```bash
 export AI_BASE_URL='https://api.deepseek.com'
@@ -19,7 +32,7 @@ read -rs -p 'API key: ' AI_API_KEY; echo; export AI_API_KEY
 python3 api.py
 ```
 
-Open http://127.0.0.1:8080. For an OpenAI-compatible gateway with a /v1 prefix, include /v1 in AI_BASE_URL. Do not append /chat/completions; the server adds it. Static hosting has no live AI endpoint. No keys in source, browser storage or GitHub. For internet deployment, implement authenticated server-side access, HTTPS, abuse controls and spending limits separately.
+Open http://127.0.0.1:8080. This keeps the key out of browser code and avoids browser CORS restrictions. The server is bound to loopback, not intended for public deployment. Public live AI requires an authenticated backend, HTTPS, abuse controls and spending limits. The local non-AI summary works without a key or backend.
 
 The questionnaire is strictly for fictional adult cases. It collects procedure, elapsed days, optional fictional age group and weight, mobility, appetite, fatigue, wound observations, reported change and follow-up. Pain, sleep and mood come from existing fictional check-ins. Only the structured non-identifying observations are sent after explicit confirmation; weight and age group are not sent or used to estimate recovery. Published NHS reference periods are displayed from fixed sources and never converted into a personal countdown. AI writes a descriptive handover; it is not a clinical decision tool. Do not enter actual health information. No real patient records are used in the demo.
 
