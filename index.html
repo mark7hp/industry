@@ -1,0 +1,2208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedTrack — Easy Daily Recovery Companion</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS (CLINICAL BLUE PALETTE, CRISP 6PX-8PX CORNERS, HIGH LEGIBILITY)
+       ========================================================================== */
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #edf2f8;
+      --border: #dce4ef;
+      --border-strong: #9fb0c7;
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #52627a;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+      --primary-text: #ffffff;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+      --success-border: #86efac;
+      --focus-ring: #1d4ed8;
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --border-w: 1px;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-primary: 0 1px 2px rgba(29, 78, 216, 0.25);
+    }
+
+    /* Dark Theme */
+    [data-theme="dark"] {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #21262d;
+      --border: #30363d;
+      --border-strong: #6e7681;
+      --text: #f0f6fc;
+      --text-secondary: #c9d1d9;
+      --text-muted: #8b949e;
+      --primary: #58a6ff;
+      --primary-hover: #79c0ff;
+      --primary-soft: rgba(88, 166, 255, 0.14);
+      --primary-border: #388bfd;
+      --primary-text: #0d1117;
+      --success: #3fb950;
+      --success-bg: rgba(63, 185, 80, 0.14);
+      --success-border: #2ea043;
+      --focus-ring: #58a6ff;
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.4);
+      --shadow-primary: none;
+    }
+
+    /* High Contrast Theme — True WCAG AAA Stark Contrast */
+    [data-theme="contrast"] {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --surface-2: #ffffff;
+      --border: #000000;
+      --border-strong: #000000;
+      --text: #000000;
+      --text-secondary: #000000;
+      --text-muted: #000000;
+      --primary: #002984;
+      --primary-hover: #000000;
+      --primary-soft: #ffea00;
+      --primary-border: #000000;
+      --primary-text: #ffffff;
+      --success: #004d1a;
+      --success-bg: #d9ffe6;
+      --success-border: #000000;
+      --focus-ring: #000000;
+      --border-w: 2px;
+      --shadow-card: none;
+      --shadow-primary: none;
+    }
+
+    [data-theme="contrast"] .box,
+    [data-theme="contrast"] .timeline-card,
+    [data-theme="contrast"] .pledge-card,
+    [data-theme="contrast"] .step-block,
+    [data-theme="contrast"] .med-card,
+    [data-theme="contrast"] .milestone-item,
+    [data-theme="contrast"] .history-entry,
+    [data-theme="contrast"] button,
+    [data-theme="contrast"] .btn,
+    [data-theme="contrast"] input,
+    [data-theme="contrast"] select,
+    [data-theme="contrast"] textarea {
+      border-width: 2px;
+      border-color: #000000;
+    }
+
+    [data-theme="contrast"] button:hover,
+    [data-theme="contrast"] .btn:hover {
+      background: #ffea00;
+      color: #000000;
+    }
+
+    [data-theme="contrast"] .choice-selected,
+    [data-theme="contrast"] .section-tabs button[aria-current="page"],
+    [data-theme="contrast"] .seg-group button[aria-pressed="true"] {
+      background: #000000 !important;
+      color: #ffffff !important;
+      border-color: #000000 !important;
+    }
+
+    /* Text Size Scaling on Root Element */
+    html[data-font-size="normal"], [data-font-size="normal"] { --base-font: 15px; }
+    html[data-font-size="large"], [data-font-size="large"] { --base-font: 17.5px; }
+    html[data-font-size="xlarge"], [data-font-size="xlarge"] { --base-font: 20px; }
+
+    /* ==========================================================================
+       2. BASE RESET & ACCESSIBILITY
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: var(--base-font);
+      scroll-behavior: smooth;
+    }
+
+    [data-motion="reduced"] html {
+      scroll-behavior: auto;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, p {
+      margin: 0;
+    }
+
+    h1, h2, h3 {
+      letter-spacing: -0.015em;
+      line-height: 1.25;
+    }
+
+    button, input, select, textarea, a {
+      font-family: inherit;
+      font-size: 1rem;
+      color: inherit;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 0.75rem;
+      background: var(--primary);
+      color: var(--primary-text);
+      padding: 0.65rem 1rem;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      z-index: 100;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      left: 0.75rem;
+    }
+
+    /* ==========================================================================
+       3. TOP BAR & DISPLAY CONTROLS
+       ========================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: var(--border-w) solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0.75rem 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    @media (min-width: 900px) {
+      .topbar-inner {
+        max-width: 1060px;
+        padding: 0.95rem 2rem;
+      }
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--text);
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: var(--primary-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-primary);
+    }
+
+    .brand-logo svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    @media (max-width: 440px) {
+      .topbar-nav {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .topbar-nav button,
+      .topbar-nav .btn {
+        width: 100%;
+        padding: 0.45rem 0.5rem;
+        font-size: 0.92rem;
+      }
+    }
+
+    /* ==========================================================================
+       4. BUTTONS, INPUTS & CARDS
+       ========================================================================== */
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 44px;
+      height: auto;
+      padding: 0.55rem 0.95rem;
+      border-radius: var(--radius-sm);
+      border: var(--border-w) solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 600;
+      line-height: 1.25;
+      text-align: center;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms ease, box-shadow 180ms ease;
+    }
+
+    [data-motion="standard"] button:active,
+    [data-motion="standard"] .btn:active {
+      transform: scale(0.98);
+    }
+
+    [data-motion="reduced"] button,
+    [data-motion="reduced"] .btn,
+    [data-motion="reduced"] .recovery-fill,
+    [data-motion="reduced"] .box,
+    [data-motion="reduced"] .a11y-panel,
+    [data-motion="reduced"] .toast {
+      transition: none !important;
+      animation: none !important;
+      transform: none !important;
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    [data-motion="standard"] section:not(.hidden),
+    [data-motion="standard"] .a11y-panel:not(.hidden),
+    [data-motion="standard"] .success-banner:not(.hidden) {
+      animation: fadeSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    button:hover, .btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+    }
+
+    button.primary, .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+      box-shadow: var(--shadow-primary);
+    }
+
+    button.primary:hover, .btn.primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: var(--primary-text);
+    }
+
+    button.success-btn {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    button.success-btn:hover {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    button.full-width, .btn.full-width {
+      width: 100%;
+    }
+
+    .box {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .field label {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 0.6rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: var(--border-w) solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      transition: border-color 140ms ease;
+    }
+
+    textarea {
+      min-height: 92px;
+      resize: vertical;
+    }
+
+    .muted {
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       5. ACCESSIBILITY DRAWER
+       ========================================================================== */
+    .a11y-panel {
+      background: var(--surface-2);
+      border-bottom: var(--border-w) solid var(--border);
+    }
+
+    .a11y-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 1rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.9rem;
+    }
+
+    @media (min-width: 760px) {
+      .a11y-inner {
+        padding: 1.15rem 2rem;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+      }
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--surface);
+      border: var(--border-w) solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-group button {
+      width: 100%;
+      min-height: 42px;
+      height: 100%;
+      padding: 0.4rem 0.35rem;
+      border: none;
+      background: transparent;
+      font-weight: 600;
+      font-size: 0.88rem;
+      line-height: 1.2;
+    }
+
+    .seg-group button[aria-pressed="true"] {
+      background: var(--primary);
+      color: var(--primary-text);
+    }
+
+    /* ==========================================================================
+       6. QUICK SETUP SCREEN (#home)
+       ========================================================================== */
+    .landing-section {
+      padding: 1.25rem 1rem 2.5rem;
+    }
+
+    .landing-section .container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .setup-card {
+      border-top: 4px solid var(--primary);
+    }
+
+    .setup-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    @media (min-width: 600px) {
+      .setup-grid-2 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* ==========================================================================
+       7. SLEEK RESPONSIVE WORKSPACE (PHONE SINGLE-COLUMN + DESKTOP 2-COLUMN)
+       ========================================================================== */
+    .workspace {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 1.15rem 1rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .workspace-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 480px) {
+      .workspace-header .btn {
+        width: 100%;
+      }
+    }
+
+    .workspace-body,
+    .workspace-rail,
+    .workspace-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    @media (min-width: 900px) {
+      .landing-section .container {
+        max-width: 740px;
+      }
+
+      .workspace {
+        max-width: 1060px;
+        padding: 2rem 2rem 3.5rem;
+        gap: 1.75rem;
+      }
+
+      .workspace-body {
+        display: grid;
+        grid-template-columns: 360px minmax(0, 1fr);
+        gap: 1.75rem;
+        align-items: start;
+      }
+
+      .workspace-rail {
+        position: sticky;
+        top: 88px;
+        gap: 1.35rem;
+      }
+
+      .workspace-rail .timeline-pair {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+
+      .workspace-rail .timeline-stat + .timeline-stat {
+        border-left: none;
+        border-top: var(--border-w) solid var(--border);
+        padding-left: 0;
+        padding-top: 1rem;
+      }
+
+      .workspace-rail .timeline-value {
+        font-size: 2.05rem;
+      }
+    }
+
+    /* I Am Sober-Style Recovery Counter */
+    .timeline-card {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .timeline-pair {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.95rem;
+    }
+
+    .timeline-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .timeline-stat + .timeline-stat {
+      border-top: var(--border-w) solid var(--border);
+      padding-top: 0.95rem;
+    }
+
+    @media (min-width: 460px) and (max-width: 899px) {
+      .timeline-pair {
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+
+      .timeline-stat + .timeline-stat {
+        border-top: none;
+        border-left: var(--border-w) solid var(--border);
+        padding-top: 0;
+        padding-left: 1rem;
+      }
+    }
+
+    .timeline-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .timeline-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .timeline-value.is-primary {
+      color: var(--primary);
+    }
+
+    .timeline-sub {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .recovery-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .recovery-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 4px;
+      transition: width 220ms ease;
+    }
+
+    /* Daily Pledge Card */
+    .pledge-card {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.2rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .pledge-quote {
+      font-size: 1.05rem;
+      color: var(--text);
+      font-style: italic;
+      border-left: 3px solid var(--primary);
+      padding-left: 0.85rem;
+    }
+
+    @media (max-width: 540px) {
+      .pledge-card button {
+        width: 100%;
+      }
+    }
+
+    /* Section Tabs */
+    .section-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--surface-2);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .section-tabs button {
+      width: 100%;
+      min-height: 46px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      padding: 0.45rem 0.35rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      line-height: 1.2;
+      color: var(--text-secondary);
+    }
+
+    .section-tabs button[aria-current="page"] {
+      background: var(--primary);
+      color: var(--primary-text);
+      box-shadow: var(--shadow-primary);
+    }
+
+    /* Step Blocks Inside Daily Check-in */
+    .step-block {
+      background: var(--bg);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.05rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+
+    .step-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .readout-bar {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.9rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .pain-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+
+    @media (min-width: 440px) {
+      .pain-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 640px) {
+      .pain-grid {
+        grid-template-columns: repeat(11, minmax(0, 1fr));
+      }
+    }
+
+    .pain-grid button {
+      width: 100%;
+      min-height: 46px;
+      padding: 0;
+      font-weight: 700;
+    }
+
+    .sleep-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 540px) {
+      .sleep-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+    }
+
+    .sleep-grid button {
+      width: 100%;
+      min-height: 46px;
+      padding: 0.45rem 0.4rem;
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 540px) {
+      .mood-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .mood-grid button {
+      width: 100%;
+      min-height: 46px;
+      padding: 0.5rem 0.65rem;
+    }
+
+    .choice-selected {
+      background: var(--primary) !important;
+      border-color: var(--primary) !important;
+      color: var(--primary-text) !important;
+      box-shadow: var(--shadow-primary);
+    }
+
+    /* Medicine Cards */
+    .med-card {
+      background: var(--bg);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .med-card.is-taken {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .med-time {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .med-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .med-actions {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 540px) {
+      .med-actions button,
+      #add-med-form button,
+      #generate-summary-btn,
+      #copy-summary-btn {
+        width: 100%;
+      }
+    }
+
+    /* ==========================================================================
+       7. SLEEK RESPONSIVE WORKSPACE (PHONE SINGLE-COLUMN + DESKTOP 2-COLUMN)
+       ========================================================================== */
+    .workspace {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.35rem;
+    }
+
+    .workspace-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .workspace-body,
+    .workspace-rail,
+    .workspace-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1.35rem;
+    }
+
+    @media (min-width: 900px) {
+      .landing-section .container {
+        max-width: 740px;
+      }
+
+      .workspace {
+        max-width: 1060px;
+        padding: 2rem 2rem 3.5rem;
+        gap: 1.75rem;
+      }
+
+      .workspace-body {
+        display: grid;
+        grid-template-columns: 360px minmax(0, 1fr);
+        gap: 1.75rem;
+        align-items: start;
+      }
+
+      .workspace-rail {
+        position: sticky;
+        top: 88px;
+        gap: 1.35rem;
+      }
+
+      .workspace-rail .timeline-pair {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+
+      .workspace-rail .timeline-stat + .timeline-stat {
+        border-left: none;
+        border-top: var(--border-w) solid var(--border);
+        padding-left: 0;
+        padding-top: 1rem;
+      }
+
+      .workspace-rail .timeline-value {
+        font-size: 2.05rem;
+      }
+    }
+
+    /* I Am Sober-Style Recovery Counter */
+    .timeline-card {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .timeline-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .timeline-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .timeline-stat + .timeline-stat {
+      border-left: var(--border-w) solid var(--border);
+      padding-left: 1rem;
+    }
+
+    .timeline-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .timeline-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .timeline-value.is-primary {
+      color: var(--primary);
+    }
+
+    .timeline-sub {
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .recovery-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-2);
+      border-radius: 5px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .recovery-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 4px;
+      transition: width 220ms ease;
+    }
+
+    /* Daily Pledge Card */
+    .pledge-card {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.35rem;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
+    .pledge-quote {
+      font-size: 1.05rem;
+      color: var(--text);
+      font-style: italic;
+      border-left: 3px solid var(--primary);
+      padding-left: 0.85rem;
+    }
+
+    /* Section Tabs */
+    .section-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface-2);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .section-tabs button {
+      width: 100%;
+      min-height: 44px;
+      height: 44px;
+      border: none;
+      background: transparent;
+      padding: 0 0.65rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .section-tabs button[aria-current="page"] {
+      background: var(--primary);
+      color: var(--primary-text);
+      box-shadow: var(--shadow-primary);
+    }
+
+    /* Step Blocks Inside Daily Check-in */
+    .step-block {
+      background: var(--bg);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .step-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .readout-bar {
+      background: var(--surface);
+      border: var(--border-w) solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.9rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .pain-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.45rem;
+    }
+
+    @media (min-width: 540px) {
+      .pain-grid {
+        grid-template-columns: repeat(11, 1fr);
+      }
+    }
+
+    .pain-grid button {
+      width: 100%;
+      min-height: 44px;
+      height: 44px;
+      padding: 0;
+      font-weight: 700;
+    }
+
+    .sleep-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 540px) {
+      .sleep-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    .sleep-grid button {
+      width: 100%;
+      min-height: 44px;
+      height: 44px;
+      padding: 0 0.5rem;
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 540px) {
+      .mood-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .mood-grid button {
+      width: 100%;
+      min-height: 44px;
+      height: 44px;
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.5rem;
+    }
+
+    @media (min-width: 540px) {
+      .mood-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .choice-selected {
+      background: var(--primary) !important;
+      border-color: var(--primary) !important;
+      color: var(--primary-text) !important;
+      box-shadow: var(--shadow-primary);
+    }
+
+    /* Medicine Cards */
+    .med-card {
+      background: var(--bg);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .med-card.is-taken {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .med-time {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .med-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .med-actions {
+      display: flex;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .med-actions .btn-remove {
+      margin-left: auto;
+      color: var(--text-muted);
+      border-color: var(--border-strong);
+      font-weight: 500;
+    }
+
+    .med-actions .btn-remove.is-confirming {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    @media (max-width: 540px) {
+      .med-actions .btn-remove {
+        margin-left: 0;
+      }
+    }
+
+    /* Milestones & History */
+    .milestone-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+
+    @media (min-width: 540px) {
+      .milestone-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .milestone-item {
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1rem;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .milestone-item.is-unlocked {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+    }
+
+    .badge-pill {
+      padding: 0.25rem 0.6rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .milestone-item.is-unlocked .badge-pill {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--primary-text);
+    }
+
+    .history-entry {
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1rem 1.15rem;
+      background: var(--bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .success-banner {
+      background: var(--success-bg);
+      border: var(--border-w) solid var(--success-border);
+      color: var(--success);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      font-weight: 600;
+    }
+
+    .summary-output {
+      background: var(--bg);
+      border: var(--border-w) solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 1.15rem;
+      white-space: pre-wrap;
+      line-height: 1.65;
+      min-height: 120px;
+    }
+
+    /* Footer */
+    .footer {
+      border-top: var(--border-w) solid var(--border);
+      background: var(--surface);
+      padding: 1.25rem 0;
+    }
+
+    .footer-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    @media (min-width: 900px) {
+      .footer-inner {
+        max-width: 1060px;
+        padding: 0 2rem;
+      }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--text);
+      color: var(--surface);
+      padding: 0.75rem 1.2rem;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+      z-index: 90;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      animation: toastPop 200ms ease;
+    }
+
+    @keyframes toastPop {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 10px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#app" class="brand" data-route="app" aria-label="MedTrack Home">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </span>
+        <span>MedTrack</span>
+      </a>
+      <nav class="topbar-nav" aria-label="Primary controls">
+        <a href="#home" class="btn" data-route="home" id="nav-setup-link">Edit Details</a>
+        <button type="button" id="a11y-toggle-btn" aria-expanded="false" aria-controls="a11y-panel">
+          Accessibility
+        </button>
+      </nav>
+    </div>
+
+    <!-- Accessibility Panel -->
+    <div id="a11y-panel" class="a11y-panel hidden" role="region" aria-label="Accessibility settings">
+      <div class="a11y-inner">
+        <div class="field">
+          <label>Text Size</label>
+          <div class="seg-group" role="group" aria-label="Text size">
+            <button type="button" data-set-font="normal" aria-pressed="true">Normal</button>
+            <button type="button" data-set-font="large" aria-pressed="false">Large</button>
+            <button type="button" data-set-font="xlarge" aria-pressed="false">Extra Large</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Screen Colours</label>
+          <div class="seg-group" role="group" aria-label="Colour theme">
+            <button type="button" data-set-theme="light" aria-pressed="true">Light Blue</button>
+            <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+            <button type="button" data-set-theme="contrast" aria-pressed="false">High Contrast</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Animations</label>
+          <div class="seg-group" role="group" aria-label="Animations">
+            <button type="button" data-set-motion="standard" aria-pressed="true">Standard</button>
+            <button type="button" data-set-motion="reduced" aria-pressed="false">Off</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ======================================================================
+         SCREEN 1: 10-SECOND QUICK SETUP (#home)
+         ====================================================================== -->
+    <section id="home" class="landing-section hidden" aria-labelledby="setup-heading">
+      <div class="container">
+        <div class="box setup-card card-stack">
+          <div>
+            <h1 id="setup-heading" style="font-size: 1.65rem; margin-bottom: 0.45rem;">Set Up Your Recovery Tracker</h1>
+            <p class="muted">
+              Take 10 seconds to personalize your daily counter. Easy to read, easy to tap with one hand.
+            </p>
+          </div>
+
+          <form id="quick-setup-form" class="card-stack" novalidate>
+            <div class="field">
+              <label for="setup-name">Your first name</label>
+              <input type="text" id="setup-name" placeholder="e.g., Margaret" />
+            </div>
+
+            <div class="field">
+              <label for="setup-condition">What are you recovering from?</label>
+              <input type="text" id="setup-condition" placeholder="e.g., Broken wrist, Knee surgery, Hip recovery" />
+            </div>
+
+            <div class="setup-grid-2">
+              <div class="field">
+                <label for="setup-days-since">Days since injury or surgery</label>
+                <input type="number" id="setup-days-since" min="0" max="730" value="7" />
+              </div>
+
+              <div class="field">
+                <label for="setup-total-days">Estimated recovery time</label>
+                <select id="setup-total-days">
+                  <option value="14">2 weeks (14 days)</option>
+                  <option value="28">4 weeks (28 days)</option>
+                  <option value="42" selected>6 weeks (42 days)</option>
+                  <option value="56">8 weeks (56 days)</option>
+                  <option value="84">12 weeks (84 days)</option>
+                  <option value="180">6 months (180 days)</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="submit" class="primary full-width" style="min-height: 48px; height: 48px; font-size: 1rem;">
+              Save &amp; Open My Recovery
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         SCREEN 2: SLEEK PATIENT RECOVERY WORKSPACE (#app)
+         ====================================================================== -->
+    <div id="app" class="workspace">
+      <!-- Greeting Header -->
+      <div class="workspace-header">
+        <div>
+          <h1 id="greeting-title" style="font-size: 1.55rem;">Hello, Margaret</h1>
+          <p class="muted" id="greeting-subtitle">Recovering from: Right wrist fracture</p>
+        </div>
+      </div>
+
+      <!-- Responsive Body: Sticky Left Rail on Desktop, Stacked Single Column on Phone -->
+      <div class="workspace-body">
+        <aside class="workspace-rail" aria-label="Recovery counter and daily pledge">
+          <!-- I Am Sober-Style Recovery Counter -->
+          <section class="timeline-card" aria-label="Recovery time overview">
+            <div class="timeline-pair">
+              <div class="timeline-stat">
+                <span class="timeline-label">Time since incident</span>
+                <span class="timeline-value" id="time-since-val">7 days</span>
+                <span class="timeline-sub" id="time-since-sub">1 full week of healing</span>
+              </div>
+              <div class="timeline-stat">
+                <span class="timeline-label">Time till full recovery</span>
+                <span class="timeline-value is-primary" id="time-till-val">35 days left</span>
+                <span class="timeline-sub" id="time-till-sub">17% of recovery complete</span>
+              </div>
+            </div>
+            <div class="recovery-track" role="progressbar" id="recovery-progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="17" aria-label="Recovery progress">
+              <div class="recovery-fill" id="recovery-fill" style="width: 17%;"></div>
+            </div>
+          </section>
+
+          <!-- Daily Pledge Card -->
+          <section class="pledge-card" aria-label="Daily recovery pledge">
+            <span class="timeline-label">Today's intention</span>
+            <p class="pledge-quote" id="pledge-text">
+              "Today I will be patient with my body, rest when I need to, and take my recovery one step at a time."
+            </p>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
+              <button type="button" class="primary" id="pledge-btn">Make Today's Pledge</button>
+              <span class="muted" id="pledge-status" style="font-size: 0.92rem;">Tap to commit to today</span>
+            </div>
+          </section>
+        </aside>
+
+        <!-- Main Interactive Column -->
+        <div class="workspace-main">
+          <!-- 3-Section Switcher -->
+          <nav class="section-tabs" id="sidebar-tabs" aria-label="Recovery sections">
+            <button type="button" data-tab="checkin" aria-current="page">Daily Check-in</button>
+            <button type="button" data-tab="meds">My Medicines</button>
+            <button type="button" data-tab="history">Journey &amp; Summary</button>
+          </nav>
+
+          <!-- Confirmation Banner -->
+          <div id="checkin-saved-banner" class="success-banner hidden" role="status">
+            <span id="checkin-saved-text">Your check-in for today has been saved.</span>
+            <button type="button" id="banner-view-history-btn">View Journey</button>
+          </div>
+
+          <!-- ==================================================================
+               TAB 1: DAILY CHECK-IN
+               ================================================================== -->
+          <section id="tab-checkin" class="box card-stack" aria-labelledby="checkin-heading">
+            <div>
+              <h2 id="checkin-heading" style="font-size: 1.3rem;">How are you feeling today?</h2>
+              <p class="muted">Tap your answers below. Takes less than 30 seconds.</p>
+            </div>
+
+            <!-- Step 1: Pain -->
+            <div class="step-block">
+              <div class="step-title">1. Pain level today (0 = No pain, 10 = Severe pain)</div>
+              <div class="pain-grid" id="pain-buttons" role="group" aria-label="Pain level 0 to 10"></div>
+              <div class="readout-bar" id="pain-readout">Selected: 3 out of 10 (Mild discomfort)</div>
+            </div>
+
+            <!-- Step 2: Sleep -->
+            <div class="step-block">
+              <div class="step-title">2. How many hours did you sleep last night?</div>
+              <div class="sleep-grid" id="sleep-buttons" role="group" aria-label="Hours of sleep 3 to 12"></div>
+              <div class="readout-bar" id="sleep-readout">Selected: 8 hours of sleep</div>
+            </div>
+
+            <!-- Step 3: Spirits -->
+            <div class="step-block">
+              <div class="step-title">3. How are your spirits today?</div>
+              <div class="mood-grid" id="mood-buttons" role="group" aria-label="How are your spirits">
+                <button type="button" data-mood="Feeling Good" class="choice-selected">Feeling Good</button>
+                <button type="button" data-mood="Doing Okay">Doing Okay</button>
+                <button type="button" data-mood="Need Extra Rest">Need Extra Rest</button>
+              </div>
+              <div class="readout-bar" id="mood-readout">Selected: Feeling Good</div>
+            </div>
+
+            <!-- Step 4: Optional Note -->
+            <div class="step-block">
+              <label for="checkin-note" class="step-title">4. Short note for your journal (optional)</label>
+              <textarea id="checkin-note" placeholder="e.g., Swelling went down today, walked outside for 10 minutes."></textarea>
+            </div>
+
+            <button type="button" class="primary full-width" id="save-checkin-btn" style="min-height: 48px; height: 48px; font-size: 1rem;">
+              Save Today's Check-in
+            </button>
+          </section>
+
+          <!-- ==================================================================
+               TAB 2: MY MEDICINES
+               ================================================================== -->
+          <section id="tab-meds" class="box card-stack hidden" aria-labelledby="meds-heading">
+            <div>
+              <h2 id="meds-heading" style="font-size: 1.3rem;">My Medicines</h2>
+              <p class="muted" id="meds-progress-text">2 of 3 medicines taken today</p>
+            </div>
+
+            <div id="med-list" class="card-stack"></div>
+
+            <!-- Simple Add Medicine Box -->
+            <form id="add-med-form" class="step-block" novalidate>
+              <div class="step-title">Add another medicine</div>
+              <div class="setup-grid-2">
+                <div class="field">
+                  <label for="new-med-name">Medicine name &amp; dose</label>
+                  <input type="text" id="new-med-name" placeholder="e.g., Ibuprofen 400mg" />
+                </div>
+                <div class="field">
+                  <label for="new-med-time">When to take it</label>
+                  <input type="text" id="new-med-time" placeholder="e.g., Evening (7:00 PM)" />
+                </div>
+              </div>
+              <button type="submit">Add Medicine</button>
+            </form>
+          </section>
+
+          <!-- ==================================================================
+               TAB 3: JOURNEY & SUMMARY
+               ================================================================== -->
+          <section id="tab-history" class="box card-stack hidden" aria-labelledby="journey-heading">
+            <div>
+              <h2 id="journey-heading" style="font-size: 1.3rem;">Healing Milestones</h2>
+              <p class="muted">Every day counts toward your full recovery.</p>
+            </div>
+
+            <div class="milestone-grid" id="milestone-list"></div>
+
+            <div style="border-top: var(--border-w) solid var(--border); padding-top: 1.15rem;" class="card-stack">
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                <h3 style="font-size: 1.15rem;">My Recent Check-ins</h3>
+                <button type="button" id="go-checkin-btn">+ Log Today</button>
+              </div>
+              <div id="history-list" class="card-stack"></div>
+            </div>
+
+            <div style="border-top: var(--border-w) solid var(--border); padding-top: 1.15rem;" class="card-stack">
+              <div>
+                <h3 style="font-size: 1.15rem;">Simple Summary to Share</h3>
+                <p class="muted">Copy a clear update to send to family or bring to a check-up.</p>
+              </div>
+              <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                <button type="button" class="primary" id="generate-summary-btn">Write Simple Summary</button>
+                <button type="button" id="copy-summary-btn">Copy Summary</button>
+              </div>
+              <div id="summary-output" class="summary-output">Tap "Write Simple Summary" above to create an easy-to-read update of your recovery progress.</div>
+              <div id="summary-sr-status" class="sr-only" aria-live="polite"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>MedTrack — Calm daily recovery companion</span>
+      <span>Built for effortless one-handed &amp; desktop use</span>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ========================================================================
+         APP STATE
+         ======================================================================== */
+      const state = {
+        route: "app",
+        activeTab: "checkin",
+        profile: {
+          name: "Margaret",
+          condition: "Right wrist fracture",
+          daysSince: 7,
+          totalDays: 42
+        },
+        pledgedToday: false,
+        draft: {
+          pain: 3,
+          sleep: 8,
+          mood: "Feeling Good",
+          note: ""
+        },
+        medicines: [
+          {
+            id: "med-1",
+            name: "Paracetamol 500mg",
+            time: "Morning (8:00 AM)",
+            note: "Take 2 tablets with water after breakfast",
+            taken: true,
+            takenAt: "08:15"
+          },
+          {
+            id: "med-2",
+            name: "Vitamin D3 & Calcium",
+            time: "Midday (1:00 PM)",
+            note: "Supports bone healing — take 1 tablet with lunch",
+            taken: true,
+            takenAt: "13:05"
+          },
+          {
+            id: "med-3",
+            name: "Paracetamol 500mg",
+            time: "Evening (8:00 PM)",
+            note: "Take 2 tablets before bed if sore",
+            taken: false,
+            takenAt: ""
+          }
+        ],
+        checkins: [
+          {
+            date: "Today",
+            pain: 3,
+            sleep: 8,
+            mood: "Feeling Good",
+            note: "Swelling is much better and fingers move more easily."
+          },
+          {
+            date: "Yesterday",
+            pain: 4,
+            sleep: 7,
+            mood: "Doing Okay",
+            note: "Rested my arm on a pillow in the afternoon."
+          },
+          {
+            date: "2 days ago",
+            pain: 5,
+            sleep: 6,
+            mood: "Need Extra Rest",
+            note: "A bit stiff in the morning, eased after warm shower."
+          }
+        ]
+      };
+
+      /* ========================================================================
+         HELPERS
+         ======================================================================== */
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        toast.textContent = msg;
+        toast.classList.remove("hidden");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add("hidden");
+        }, 2800);
+      }
+
+      function painDescription(val) {
+        if (val === 0) return "No pain at all";
+        if (val <= 3) return "Mild discomfort";
+        if (val <= 6) return "Moderate soreness";
+        return "Strong pain — take it easy";
+      }
+
+      /* ========================================================================
+         NAVIGATION & TABS
+         ======================================================================== */
+      function setRoute(route) {
+        state.route = route;
+        document.getElementById("home").classList.toggle("hidden", route !== "home");
+        document.getElementById("app").classList.toggle("hidden", route !== "app");
+
+        if (route === "home") {
+          document.getElementById("setup-name").value = state.profile.name;
+          document.getElementById("setup-condition").value = state.profile.condition;
+          document.getElementById("setup-days-since").value = state.profile.daysSince;
+          document.getElementById("setup-total-days").value = String(state.profile.totalDays);
+        }
+      }
+
+      function setTab(tab) {
+        state.activeTab = tab;
+        const tabs = ["checkin", "meds", "history"];
+        tabs.forEach((t) => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        });
+        document.querySelectorAll("#sidebar-tabs button").forEach((btn) => {
+          btn.setAttribute("aria-current", btn.dataset.tab === tab ? "page" : "false");
+        });
+      }
+
+      /* ========================================================================
+         RENDER PROFILE, RECOVERY TIMELINE & PLEDGE
+         ======================================================================== */
+      function renderOverview() {
+        const { name, condition, daysSince, totalDays } = state.profile;
+        document.getElementById("greeting-title").textContent = "Hello, " + (name || "Friend");
+        document.getElementById("greeting-subtitle").textContent = "Recovering from: " + (condition || "Daily healing");
+
+        const safeDaysSince = Math.max(0, Number(daysSince) || 0);
+        const safeTotal = Math.max(1, Number(totalDays) || 42);
+        const daysLeft = Math.max(0, safeTotal - safeDaysSince);
+        const pct = Math.min(100, Math.round((safeDaysSince / safeTotal) * 100));
+
+        document.getElementById("time-since-val").textContent =
+          safeDaysSince === 1 ? "1 day" : safeDaysSince + " days";
+
+        const weeksDone = Math.floor(safeDaysSince / 7);
+        document.getElementById("time-since-sub").textContent =
+          weeksDone >= 1
+            ? weeksDone + (weeksDone === 1 ? " full week" : " full weeks") + " of healing"
+            : "Every day builds strength";
+
+        document.getElementById("time-till-val").textContent =
+          daysLeft === 0 ? "Target reached!" : daysLeft === 1 ? "1 day left" : daysLeft + " days left";
+
+        document.getElementById("time-till-sub").textContent = pct + "% of recovery complete";
+
+        const bar = document.getElementById("recovery-progressbar");
+        bar.setAttribute("aria-valuenow", String(pct));
+        document.getElementById("recovery-fill").style.width = pct + "%";
+
+        const pledgeBtn = document.getElementById("pledge-btn");
+        const pledgeStatus = document.getElementById("pledge-status");
+        if (state.pledgedToday) {
+          pledgeBtn.textContent = "Pledged Today ✓";
+          pledgeBtn.className = "success-btn";
+          pledgeStatus.textContent = "Committed for today";
+        } else {
+          pledgeBtn.textContent = "Make Today's Pledge";
+          pledgeBtn.className = "primary";
+          pledgeStatus.textContent = "Tap to commit to today";
+        }
+      }
+
+      /* ========================================================================
+         RENDER CHECK-IN CONTROLS
+         ======================================================================== */
+      function buildCheckinButtons() {
+        const painWrap = document.getElementById("pain-buttons");
+        painWrap.innerHTML = "";
+        for (let i = 0; i <= 10; i++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = String(i);
+          btn.dataset.pain = String(i);
+          if (i === state.draft.pain) btn.classList.add("choice-selected");
+          btn.addEventListener("click", () => {
+            state.draft.pain = i;
+            updateCheckinSelectionUI();
+          });
+          painWrap.appendChild(btn);
+        }
+
+        const sleepWrap = document.getElementById("sleep-buttons");
+        sleepWrap.innerHTML = "";
+        for (let h = 3; h <= 12; h++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = h + " hrs";
+          btn.dataset.sleep = String(h);
+          if (h === state.draft.sleep) btn.classList.add("choice-selected");
+          btn.addEventListener("click", () => {
+            state.draft.sleep = h;
+            updateCheckinSelectionUI();
+          });
+          sleepWrap.appendChild(btn);
+        }
+
+        document.querySelectorAll("#mood-buttons button").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.draft.mood = btn.dataset.mood;
+            updateCheckinSelectionUI();
+          });
+        });
+      }
+
+      function updateCheckinSelectionUI() {
+        document.querySelectorAll("#pain-buttons button").forEach((btn) => {
+          btn.classList.toggle("choice-selected", Number(btn.dataset.pain) === state.draft.pain);
+        });
+        document.getElementById("pain-readout").textContent =
+          "Selected: " + state.draft.pain + " out of 10 (" + painDescription(state.draft.pain) + ")";
+
+        document.querySelectorAll("#sleep-buttons button").forEach((btn) => {
+          btn.classList.toggle("choice-selected", Number(btn.dataset.sleep) === state.draft.sleep);
+        });
+        document.getElementById("sleep-readout").textContent =
+          "Selected: " + state.draft.sleep + " hours of sleep";
+
+        document.querySelectorAll("#mood-buttons button").forEach((btn) => {
+          btn.classList.toggle("choice-selected", btn.dataset.mood === state.draft.mood);
+        });
+        document.getElementById("mood-readout").textContent =
+          "Selected: " + state.draft.mood;
+
+        resetSaveCheckinButton();
+      }
+
+      function resetSaveCheckinButton() {
+        const saveBtn = document.getElementById("save-checkin-btn");
+        if (!saveBtn) return;
+        saveBtn.classList.remove("success-btn");
+        saveBtn.classList.add("primary");
+        saveBtn.textContent = "Save Today's Check-in";
+      }
+
+      /* ========================================================================
+         RENDER MEDICINES
+         ======================================================================== */
+      function renderMedicines() {
+        const list = document.getElementById("med-list");
+        list.innerHTML = "";
+
+        const takenCount = state.medicines.filter((m) => m.taken).length;
+        const total = state.medicines.length;
+        const progressEl = document.getElementById("meds-progress-text");
+        if (total === 0) {
+          progressEl.textContent = "No medicines listed right now";
+          const emptyNote = document.createElement("p");
+          emptyNote.className = "muted";
+          emptyNote.textContent = "Your medicine list is empty. Use the form below whenever you want to add one.";
+          list.appendChild(emptyNote);
+          return;
+        }
+
+        progressEl.textContent =
+          takenCount === total
+            ? "All " + total + " medicines taken today ✓"
+            : takenCount + " of " + total + " medicines taken today";
+
+        state.medicines.forEach((med) => {
+          const card = document.createElement("div");
+          card.className = "med-card" + (med.taken ? " is-taken" : "");
+
+          const top = document.createElement("div");
+          top.innerHTML =
+            '<div class="med-time">' + med.time + "</div>" +
+            '<div class="med-name">' + med.name + "</div>" +
+            (med.note ? '<p class="muted" style="margin-top:0.2rem;">' + med.note + "</p>" : "");
+
+          const actions = document.createElement("div");
+          actions.className = "med-actions";
+
+          if (med.taken) {
+            const doneBtn = document.createElement("button");
+            doneBtn.type = "button";
+            doneBtn.className = "success-btn";
+            doneBtn.textContent = "Taken at " + (med.takenAt || "Today") + " ✓";
+
+            const undoBtn = document.createElement("button");
+            undoBtn.type = "button";
+            undoBtn.textContent = "Undo";
+            undoBtn.addEventListener("click", () => {
+              med.taken = false;
+              med.takenAt = "";
+              renderMedicines();
+              showToast("Marked " + med.name + " as not taken yet");
+            });
+
+            actions.appendChild(doneBtn);
+            actions.appendChild(undoBtn);
+          } else {
+            const takeBtn = document.createElement("button");
+            takeBtn.type = "button";
+            takeBtn.className = "primary";
+            takeBtn.textContent = "I Took This Medicine";
+            takeBtn.addEventListener("click", () => {
+              const now = new Date();
+              const hh = String(now.getHours()).padStart(2, "0");
+              const mm = String(now.getMinutes()).padStart(2, "0");
+              med.taken = true;
+              med.takenAt = hh + ":" + mm;
+              renderMedicines();
+              showToast("Great — marked " + med.name + " as taken");
+            });
+            actions.appendChild(takeBtn);
+          }
+
+          if (med.isCustom) {
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "btn-remove";
+            removeBtn.textContent = "Remove";
+            removeBtn.setAttribute("aria-label", "Remove " + med.name);
+            let confirmTimer = null;
+
+            removeBtn.addEventListener("click", () => {
+              if (removeBtn.dataset.confirm === "true") {
+                clearTimeout(confirmTimer);
+                state.medicines = state.medicines.filter((item) => item.id !== med.id);
+                renderMedicines();
+                showToast("Removed " + med.name);
+              } else {
+                removeBtn.dataset.confirm = "true";
+                removeBtn.classList.add("is-confirming");
+                removeBtn.textContent = "Tap again to remove";
+                confirmTimer = setTimeout(() => {
+                  removeBtn.dataset.confirm = "false";
+                  removeBtn.classList.remove("is-confirming");
+                  removeBtn.textContent = "Remove";
+                }, 3500);
+              }
+            });
+
+            actions.appendChild(removeBtn);
+          }
+
+          card.appendChild(top);
+          card.appendChild(actions);
+          list.appendChild(card);
+        });
+      }
+
+      /* ========================================================================
+         RENDER JOURNEY, MILESTONES & SUMMARY
+         ======================================================================== */
+      function renderJourney() {
+        const { daysSince, totalDays } = state.profile;
+        const halfway = Math.max(1, Math.round(totalDays / 2));
+
+        const milestones = [
+          { title: "First 3 Days", desc: "Getting past the toughest early days", unlocked: daysSince >= 3 },
+          { title: "1 Full Week", desc: "7 days of steady healing", unlocked: daysSince >= 7 },
+          { title: "Halfway Point", desc: halfway + " days into recovery", unlocked: daysSince >= halfway },
+          { title: "Full Recovery Target", desc: totalDays + " days milestone", unlocked: daysSince >= totalDays }
+        ];
+
+        const mGrid = document.getElementById("milestone-list");
+        mGrid.innerHTML = "";
+        milestones.forEach((m) => {
+          const item = document.createElement("div");
+          item.className = "milestone-item" + (m.unlocked ? " is-unlocked" : "");
+          item.innerHTML =
+            '<div><div style="font-weight:700;">' + m.title + '</div><div class="muted" style="font-size:0.9rem;">' + m.desc + "</div></div>" +
+            '<span class="badge-pill">' + (m.unlocked ? "Reached ✓" : "Upcoming") + "</span>";
+          mGrid.appendChild(item);
+        });
+
+        const hList = document.getElementById("history-list");
+        hList.innerHTML = "";
+        state.checkins.forEach((entry) => {
+          const row = document.createElement("div");
+          row.className = "history-entry";
+          row.innerHTML =
+            '<div>' +
+              '<div style="font-weight:700;">' + entry.date + " — Pain " + entry.pain + "/10 · " + entry.sleep + " hrs sleep</div>" +
+              '<div class="muted" style="font-size:0.95rem;">Spirits: ' + entry.mood + (entry.note ? " · " + entry.note : "") + "</div>" +
+            "</div>";
+          hList.appendChild(row);
+        });
+      }
+
+      function generatePlainSummary() {
+        const { name, condition, daysSince, totalDays } = state.profile;
+        const daysLeft = Math.max(0, totalDays - daysSince);
+        const latest = state.checkins[0];
+        const takenCount = state.medicines.filter((m) => m.taken).length;
+
+        const lines = [
+          "Recovery Update for " + name,
+          "Condition: " + condition,
+          "Time since incident: " + daysSince + " days (" + daysLeft + " days remaining until full recovery target)",
+          "",
+          "Latest Check-in (" + latest.date + "):",
+          "• Pain level: " + latest.pain + " out of 10 (" + painDescription(latest.pain) + ")",
+          "• Sleep last night: " + latest.sleep + " hours",
+          "• Spirits: " + latest.mood,
+          latest.note ? "• Note: " + latest.note : "",
+          "",
+          "Medicines today: " + takenCount + " of " + state.medicines.length + " taken"
+        ].filter(Boolean);
+
+        const text = lines.join("\n");
+        document.getElementById("summary-output").textContent = text;
+        document.getElementById("summary-sr-status").textContent = "Recovery summary updated.";
+        showToast("Simple summary ready");
+      }
+
+      /* ========================================================================
+         EVENT LISTENERS & INIT
+         ======================================================================== */
+      function initApp() {
+        // Top navigation links
+        document.querySelectorAll("[data-route]").forEach((el) => {
+          el.addEventListener("click", (e) => {
+            e.preventDefault();
+            setRoute(el.dataset.route);
+          });
+        });
+
+        // Section tabs
+        document.querySelectorAll("#sidebar-tabs button").forEach((btn) => {
+          btn.addEventListener("click", () => setTab(btn.dataset.tab));
+        });
+
+        // Accessibility panel toggle
+        const a11yBtn = document.getElementById("a11y-toggle-btn");
+        const a11yPanel = document.getElementById("a11y-panel");
+        a11yBtn.addEventListener("click", () => {
+          const isOpen = !a11yPanel.classList.contains("hidden");
+          a11yPanel.classList.toggle("hidden", isOpen);
+          a11yBtn.setAttribute("aria-expanded", String(!isOpen));
+        });
+
+        // Font size controls
+        document.querySelectorAll("[data-set-font]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.documentElement.setAttribute("data-font-size", btn.dataset.setFont);
+            document.querySelectorAll("[data-set-font]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b === btn))
+            );
+            showToast("Text size: " + btn.textContent.trim());
+          });
+        });
+
+        // Theme controls
+        document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.documentElement.setAttribute("data-theme", btn.dataset.setTheme);
+            document.querySelectorAll("[data-set-theme]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b === btn))
+            );
+            showToast("Colours: " + btn.textContent.trim());
+          });
+        });
+
+        // Motion controls
+        document.querySelectorAll("[data-set-motion]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            document.documentElement.setAttribute("data-motion", btn.dataset.setMotion);
+            document.querySelectorAll("[data-set-motion]").forEach((b) =>
+              b.setAttribute("aria-pressed", String(b === btn))
+            );
+            showToast("Animations: " + btn.textContent.trim());
+          });
+        });
+
+        // Quick Setup form
+        document.getElementById("quick-setup-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById("setup-name").value.trim();
+          const condInput = document.getElementById("setup-condition").value.trim();
+          const daysInput = parseInt(document.getElementById("setup-days-since").value, 10);
+          const totalInput = parseInt(document.getElementById("setup-total-days").value, 10);
+
+          if (nameInput) state.profile.name = nameInput;
+          if (condInput) state.profile.condition = condInput;
+          if (!Number.isNaN(daysInput) && daysInput >= 0) state.profile.daysSince = daysInput;
+          if (!Number.isNaN(totalInput) && totalInput >= 1) state.profile.totalDays = totalInput;
+
+          renderOverview();
+          renderJourney();
+          setRoute("app");
+          showToast("Recovery details updated");
+        });
+
+        // Daily pledge toggle
+        document.getElementById("pledge-btn").addEventListener("click", () => {
+          state.pledgedToday = !state.pledgedToday;
+          renderOverview();
+          showToast(state.pledgedToday ? "Pledged for today — one step at a time!" : "Pledge cleared");
+        });
+
+        // Save daily check-in
+        const saveCheckinBtn = document.getElementById("save-checkin-btn");
+        document.getElementById("checkin-note").addEventListener("input", resetSaveCheckinButton);
+
+        saveCheckinBtn.addEventListener("click", () => {
+          const noteText = document.getElementById("checkin-note").value.trim();
+          const entry = {
+            date: "Today",
+            pain: state.draft.pain,
+            sleep: state.draft.sleep,
+            mood: state.draft.mood,
+            note: noteText
+          };
+
+          if (state.checkins.length > 0 && state.checkins[0].date === "Today") {
+            state.checkins[0] = entry;
+          } else {
+            state.checkins.unshift(entry);
+          }
+
+          renderJourney();
+          saveCheckinBtn.classList.remove("primary");
+          saveCheckinBtn.classList.add("success-btn");
+          saveCheckinBtn.textContent = "Saved Today's Check-in ✓";
+          document.getElementById("checkin-saved-banner").classList.remove("hidden");
+          showToast("Today's check-in saved");
+        });
+
+        document.getElementById("banner-view-history-btn").addEventListener("click", () => {
+          setTab("history");
+        });
+
+        document.getElementById("go-checkin-btn").addEventListener("click", () => {
+          setTab("checkin");
+        });
+
+        // Add medicine form
+        document.getElementById("add-med-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = document.getElementById("new-med-name").value.trim();
+          const time = document.getElementById("new-med-time").value.trim() || "Daily";
+          if (!name) {
+            showToast("Please type a medicine name first");
+            return;
+          }
+          state.medicines.push({
+            id: "med-" + Date.now(),
+            name,
+            time,
+            note: "",
+            taken: false,
+            takenAt: "",
+            isCustom: true
+          });
+          document.getElementById("new-med-name").value = "";
+          document.getElementById("new-med-time").value = "";
+          renderMedicines();
+          showToast("Added " + name);
+        });
+
+        // Summary generation & copy
+        document.getElementById("generate-summary-btn").addEventListener("click", generatePlainSummary);
+        document.getElementById("copy-summary-btn").addEventListener("click", () => {
+          const text = document.getElementById("summary-output").textContent;
+          const helper = document.createElement("textarea");
+          helper.value = text;
+          document.body.appendChild(helper);
+          helper.select();
+          try {
+            document.execCommand("copy");
+            showToast("Summary copied to clipboard");
+          } catch (err) {
+            showToast("Unable to copy automatically");
+          }
+          document.body.removeChild(helper);
+        });
+
+        // Initial render
+        document.documentElement.setAttribute("data-theme", "light");
+        document.documentElement.setAttribute("data-font-size", "normal");
+        document.documentElement.setAttribute("data-motion", "standard");
+        buildCheckinButtons();
+        updateCheckinSelectionUI();
+        renderOverview();
+        renderMedicines();
+        renderJourney();
+        setRoute("app");
+        setTab("checkin");
+      }
+
+      if (document.readyState === "loading") {
+        window.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
