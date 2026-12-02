@@ -1,7 +1,11 @@
 # MedTrack | Industry Project
 
-> **Status:** Planning / educational prototype · Research checked 2 December 2026.
+> **Status:** Static educational prototype implemented · Research checked 2 December 2026.
 > **Demo only.** Not a medical device claim, diagnostic service, emergency service or live NHS integration. All patient-facing demonstration records are fictional.
+
+## Run the current demo
+
+The current implementation is plain HTML, CSS and JavaScript with no Node.js, build tools or database. Serve the repository root using a static web host, such as GitHub Pages, or open `index.html` for a basic preview. HTTPS (or localhost) is needed for PWA/offline features; opening a local file does not enable them. The dashboard saves fictional records locally. The sample summary is generated in the browser, not by AI. The architecture described below is a future proposal, not a dependency of this demo. See [DEMO.md](DEMO.md). A live DeepSeek integration would need a separate secure server-side endpoint; never put API keys in public JavaScript.
 
 ## 1. Purpose and problem
 
