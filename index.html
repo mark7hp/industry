@@ -1589,6 +1589,18 @@
       opacity: 1;
       transform: translate(-50%, 0);
     }
+   
+    #home { min-height: 72vh; display: grid; align-items: center; padding: clamp(1rem, 5vw, 4rem) 0; }
+    #home.hidden { display: none; }
+    #home .setup-card { max-width: 580px; margin: auto; padding: clamp(1.3rem, 5vw, 2.8rem); border-radius: 24px; box-shadow: 0 18px 65px rgba(25,90,100,.12); }
+    .setup-eyebrow { font-size: .76rem; letter-spacing: .12em; font-weight: 800; color: var(--text-secondary); margin-bottom: .9rem; }
+    #home #setup-heading { font-size: clamp(1.8rem, 5vw, 2.5rem) !important; line-height: 1.15; letter-spacing: -.035em; }
+    #home input, #home select { min-height: 52px; }
+    #home .primary { transition: transform .18s ease, opacity .18s ease; }
+    #home .primary:active { transform: scale(.98); }
+    @keyframes setupEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+    [data-motion="standard"] #home:not(.hidden) .setup-card { animation: setupEnter .45s ease both; }
+    @media (prefers-reduced-motion: reduce) { #home .setup-card { animation: none !important; } #home .primary { transition: none; } }
   </style>
 </head>
 <body>
@@ -1649,19 +1661,19 @@
     <!-- ======================================================================
          SCREEN 1: 10-SECOND QUICK SETUP (#home)
          ====================================================================== -->
-    <section id="home" class="landing-section hidden" aria-labelledby="setup-heading">
+    <section id="home" class="landing-section" aria-labelledby="setup-heading">
       <div class="container">
         <div class="box setup-card card-stack">
           <div>
-            <h1 id="setup-heading" style="font-size: 1.65rem; margin-bottom: 0.45rem;">Set Up Your Recovery Tracker</h1>
+            <div class="setup-eyebrow">MEDTRACK · GET STARTED</div><h1 id="setup-heading" style="font-size: 1.65rem; margin-bottom: 0.45rem;">Start your recovery journey</h1>
             <p class="muted">
-              Take 10 seconds to personalize your daily counter. Easy to read, easy to tap with one hand.
+              Create a recovery profile in seconds. Your progress stays in this browser. Use fictional information for this demo.
             </p>
           </div>
 
           <form id="quick-setup-form" class="card-stack" novalidate>
             <div class="field">
-              <label for="setup-name">Your first name</label>
+              <label for="setup-name">Your name or nickname</label>
               <input type="text" id="setup-name" placeholder="e.g., Margaret" />
             </div>
 
@@ -1673,14 +1685,14 @@
 
             <div class="setup-grid-2">
               <div class="field">
-                <label for="setup-days-since">Days since injury or surgery</label>
+                <label for="setup-days-since">Days since illness or injury</label>
                 <input type="number" id="setup-days-since" min="0" max="730" value="7" />
               </div>
 
               <div class="field">
-                <label for="setup-total-days">Estimated recovery time</label>
+                <label for="setup-total-days">Your tracking target (not a medical estimate)</label>
                 <select id="setup-total-days">
-                  <option value="14">2 weeks (14 days)</option>
+                  <option value="7">1 week (7 days)</option><option value="14">2 weeks (14 days)</option>
                   <option value="28">4 weeks (28 days)</option>
                   <option value="42" selected>6 weeks (42 days)</option>
                   <option value="56">8 weeks (56 days)</option>
@@ -1691,9 +1703,10 @@
             </div>
 
             <button type="submit" class="primary full-width" style="min-height: 48px; height: 48px; font-size: 1rem;">
-              Save &amp; Open My Recovery
+              Start tracking my recovery →
             </button>
           </form>
+          <p class="muted" id="storage-notice" role="status">Saved locally on this device. Clearing browser data removes your profile.</p>
         </div>
       </div>
     </section>
@@ -1701,7 +1714,7 @@
     <!-- ======================================================================
          SCREEN 2: SLEEK PATIENT RECOVERY WORKSPACE (#app)
          ====================================================================== -->
-    <div id="app" class="workspace">
+    <div id="app" class="workspace hidden">
       <!-- Greeting Header -->
       <div class="workspace-header">
         <div>
@@ -1844,7 +1857,7 @@
           <section id="tab-history" class="box card-stack hidden" aria-labelledby="journey-heading">
             <div>
               <h2 id="journey-heading" style="font-size: 1.3rem;">Healing Milestones</h2>
-              <p class="muted">Every day counts toward your full recovery.</p>
+              <p class="muted">Milestones reflect time tracked, not confirmed healing.</p>
             </div>
 
             <div class="milestone-grid" id="milestone-list"></div>
@@ -1967,6 +1980,44 @@
         ]
       };
 
+      const storageKey = "medtrack.profile.v1";
+      let hasProfile = false;
+      function localDay() {
+        const d = new Date();
+        return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000;
+      }
+      function persist() {
+        if (!hasProfile) return;
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            profile: state.profile, checkins: state.checkins, medicines: state.medicines,
+            goals: state.goals, checkedInToday: state.checkedInToday, day: localDay()
+          }));
+        } catch (error) {
+          document.getElementById("storage-notice").textContent = "Browser storage unavailable. Your progress will not survive a reload.";
+          showToast("Unable to save locally. Progress may be lost on reload.");
+        }
+      }
+      function restore() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || !saved.profile || typeof saved.profile.condition !== "string" || !saved.profile.condition.trim() || !Number.isFinite(saved.profile.daysSince) || !Number.isFinite(saved.profile.totalDays) || saved.profile.totalDays < 1 || !Array.isArray(saved.checkins) || !Array.isArray(saved.medicines) || !Array.isArray(saved.goals)) return false;
+          state.profile = saved.profile;
+          state.checkins = saved.checkins;
+          state.medicines = saved.medicines;
+          state.goals = saved.goals;
+          state.checkedInToday = !!saved.checkedInToday;
+          const elapsed = Math.max(0, localDay() - (Number.isFinite(saved.day) ? saved.day : localDay()));
+          if (elapsed) {
+            state.profile.daysSince += elapsed;
+            state.checkedInToday = false;
+            state.goals.forEach(g => g.done = false);
+            state.medicines.forEach(m => { m.taken = false; m.takenAt = ""; });
+            state.checkins.forEach(e => { if (e.date === "Today") e.date = new Date(saved.day * 86400000).toISOString().slice(0,10); });
+          }
+          return true;
+        } catch (error) { return false; }
+      }
       // Cached DOM references & active timers
       const els = {};
       const activeTimers = new Set();
@@ -2022,6 +2073,7 @@
          3. NAVIGATION & TAB SWITCHING
          ======================================================================== */
       function setRoute(route) {
+        if (!hasProfile) route = "home";
         state.route = route;
         const isHome = route === "home";
         els.home.classList.toggle("hidden", !isHome);
@@ -2283,8 +2335,8 @@
         const halfway = Math.max(1, Math.round(totalDays / 2));
 
         const milestones = [
-          { title: "First 3 Days", desc: "Getting past the toughest early days", unlocked: daysSince >= 3 },
-          { title: "1 Full Week", desc: "7 days of steady healing", unlocked: daysSince >= 7 },
+          { title: "First 3 Days", desc: "3 days of tracking", unlocked: daysSince >= 3 },
+          { title: "1 Full Week", desc: "7 days of tracking", unlocked: daysSince >= 7 },
           { title: "Halfway Point", desc: halfway + " days into recovery", unlocked: daysSince >= halfway },
           { title: "Full Recovery Target", desc: totalDays + " days milestone", unlocked: daysSince >= totalDays }
         ];
@@ -2533,12 +2585,17 @@
           const daysInput = parseInt(els.setupDaysSince.value, 10);
           const totalInput = parseInt(els.setupTotalDays.value, 10);
 
-          if (nameInput) state.profile.name = nameInput;
+          if (!condInput || !Number.isInteger(daysInput) || daysInput < 0 || daysInput > 730 || !Number.isInteger(totalInput) || totalInput < 1) { showToast("Choose a condition and valid tracking dates"); return; }
+          if (!hasProfile) { state.checkins = []; state.medicines = []; state.checkedInToday = false; }
+          state.profile.name = nameInput || "Friend";
           if (condInput) state.profile.condition = condInput;
           if (!Number.isNaN(daysInput) && daysInput >= 0) state.profile.daysSince = daysInput;
           if (!Number.isNaN(totalInput) && totalInput >= 1) state.profile.totalDays = totalInput;
 
+          hasProfile = true;
+          persist();
           renderOverview();
+          renderMedicines();
           renderJourney();
           setRoute("app");
           showToast("Recovery details updated");
@@ -2555,6 +2612,7 @@
           const goal = state.goals.find((g) => g.id === btn.dataset.goalId);
           if (!goal) return;
           goal.done = !goal.done;
+          persist();
           renderTodayCard();
           showToast(goal.done ? "Completed: " + goal.label : "Unchecked: " + goal.label);
         });
@@ -2577,6 +2635,7 @@
           }
 
           state.checkedInToday = true;
+          persist();
           renderTodayCard();
           renderJourney();
           els.saveCheckinBtn.classList.remove("primary");
@@ -2609,6 +2668,7 @@
             }
             med.taken = true;
             med.takenAt = manualTime;
+            persist();
             state.pendingMedId = null;
             renderMedicines();
             showToast("Great — marked " + med.name + " as taken at " + manualTime);
@@ -2618,12 +2678,14 @@
           } else if (action === "undo") {
             med.taken = false;
             med.takenAt = "";
+            persist();
             renderMedicines();
             showToast("Marked " + med.name + " as not taken yet");
           } else if (action === "remove") {
             if (btn.dataset.confirm === "true") {
               if (state.pendingMedId === med.id) state.pendingMedId = null;
               state.medicines = state.medicines.filter((item) => item.id !== med.id);
+              persist();
               renderMedicines();
               showToast("Removed " + med.name);
             } else {
@@ -2676,6 +2738,7 @@
             takenAt: "",
             isCustom: true
           });
+          persist();
           els.newMedName.value = "";
           els.newMedTime.value = "";
           renderMedicines();
@@ -2711,6 +2774,12 @@
           document.documentElement.setAttribute("data-font-size", "normal");
           document.documentElement.setAttribute("data-motion", "standard");
 
+          hasProfile = restore();
+          if (!hasProfile) {
+            state.profile = { name: "", condition: "", daysSince: 0, totalDays: 14 };
+            state.checkins = []; state.medicines = []; state.checkedInToday = false;
+            state.goals = [{id:"goal-1",label:"Record my daily check-in",done:false},{id:"goal-2",label:"Note changes to discuss with my care team",done:false}];
+          } else { persist(); }
           buildCheckinButtons();
           updateCheckinSelectionUI();
           renderOverview();
@@ -2720,7 +2789,7 @@
           });
           renderMedicines();
           renderJourney();
-          setRoute("app");
+          setRoute(hasProfile ? "app" : "home");
           setTab("checkin");
         } catch (err) {
           console.error("MedTrack initialization error:", err);
