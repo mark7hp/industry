@@ -234,13 +234,89 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.65rem;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
     }
 
     @media (min-width: 900px) {
       .topbar-inner {
         max-width: 1060px;
         padding: 0.95rem 2rem;
+      }
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--text);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: var(--primary-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-primary);
+    }
+
+    .brand-logo svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 480px) {
+      .topbar-inner {
+        padding: 0.65rem 0.75rem;
+        gap: 0.45rem;
+      }
+
+      .brand {
+        font-size: 1rem;
+        gap: 0.45rem;
+      }
+
+      .brand-logo {
+        width: 30px;
+        height: 30px;
+      }
+
+      .brand-logo svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      .topbar-nav {
+        gap: 0.35rem;
+      }
+
+      .topbar-nav button,
+      .topbar-nav .btn {
+        min-height: 38px;
+        padding: 0.35rem 0.55rem;
+        font-size: 0.82rem;
+        white-space: nowrap;
       }
     }
 
@@ -1342,8 +1418,35 @@
       font-weight: 700;
     }
 
+    .med-time-prompt {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding: 0.85rem;
+      background: var(--surface);
+      border: var(--border-w) solid var(--border-strong);
+      border-radius: var(--radius-sm);
+    }
+
+    .med-time-prompt label {
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .med-time-prompt-row {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .med-time-prompt-row input[type="text"] {
+      flex: 1 1 180px;
+    }
+
     @media (max-width: 540px) {
       .med-actions button,
+      .med-time-prompt-row button,
       #add-med-form button,
       #generate-summary-btn,
       #copy-summary-btn {
@@ -1662,12 +1765,6 @@
             <button type="button" data-tab="history">Journey &amp; Summary</button>
           </nav>
 
-          <!-- Confirmation Banner -->
-          <div id="checkin-saved-banner" class="success-banner hidden" role="status">
-            <span id="checkin-saved-text">Your check-in for today has been saved.</span>
-            <button type="button" id="banner-view-history-btn">View Journey</button>
-          </div>
-
           <!-- ==================================================================
                TAB 1: DAILY CHECK-IN
                ================================================================== -->
@@ -1797,6 +1894,7 @@
       const state = {
         route: "app",
         activeTab: "checkin",
+        pendingMedId: null,
         profile: {
           name: "Margaret",
           condition: "Right wrist fracture",
@@ -1805,9 +1903,9 @@
         },
         checkedInToday: false,
         goals: [
-          { id: "goal-1", label: "Rest & elevate", done: false },
-          { id: "goal-2", label: "Gentle exercises", done: false },
-          { id: "goal-3", label: "Stay hydrated", done: false }
+          { id: "goal-1", label: "Do daily physio exercises", done: false },
+          { id: "goal-2", label: "Drink 6–8 glasses of water", done: false },
+          { id: "goal-3", label: "Get 10 minutes of fresh air", done: false }
         ],
         draft: {
           pain: 3,
@@ -1818,11 +1916,11 @@
         medicines: [
           {
             id: "med-1",
-            name: "Paracetamol 500mg",
-            time: "Morning (8:00 AM)",
-            note: "Take 2 tablets with water after breakfast",
+            name: "Omeprazole 20mg",
+            time: "Morning (7:30 AM)",
+            note: "Take 1 capsule with water before breakfast",
             taken: true,
-            takenAt: "08:15",
+            takenAt: "07:40",
             isCustom: false
           },
           {
@@ -1836,9 +1934,9 @@
           },
           {
             id: "med-3",
-            name: "Paracetamol 500mg",
-            time: "Evening (8:00 PM)",
-            note: "Take 2 tablets before bed if sore",
+            name: "Ibuprofen 400mg",
+            time: "Evening (7:00 PM)",
+            note: "Take 1 tablet with dinner to ease evening soreness",
             taken: false,
             takenAt: "",
             isCustom: false
@@ -1913,6 +2011,11 @@
         if (val <= 3) return "Mild discomfort";
         if (val <= 6) return "Moderate soreness";
         return "Strong pain — take it easy";
+      }
+
+      function getCurrentTimeString() {
+        const now = new Date();
+        return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
       }
 
       /* ========================================================================
@@ -2101,39 +2204,77 @@
             infoChildren.push(el("p", { className: "muted", style: { marginTop: "0.2rem" }, textContent: med.note }));
           }
 
-          const actionChildren = [];
-          if (med.taken) {
-            actionChildren.push(
-              el("button", { type: "button", className: "success-btn", textContent: "Taken at " + (med.takenAt || "Today") + " ✓" }),
-              el("button", { type: "button", textContent: "Undo", dataset: { medAction: "undo", medId: med.id } })
+          const isPrompting = !med.taken && state.pendingMedId === med.id;
+          const cardChildren = [el("div", null, infoChildren)];
+
+          if (isPrompting) {
+            const inputId = "med-time-input-" + med.id;
+            cardChildren.push(
+              el("div", { className: "med-time-prompt" }, [
+                el("label", { for: inputId, textContent: "What time did you take this?" }),
+                el("div", { className: "med-time-prompt-row" }, [
+                  el("input", {
+                    type: "text",
+                    id: inputId,
+                    value: getCurrentTimeString(),
+                    placeholder: "e.g., 08:15 or 8:15 AM",
+                    dataset: { medTimeInput: med.id }
+                  }),
+                  el("button", {
+                    type: "button",
+                    className: "primary",
+                    textContent: "Save Time",
+                    dataset: { medAction: "confirm-take", medId: med.id }
+                  }),
+                  el("button", {
+                    type: "button",
+                    textContent: "Cancel",
+                    dataset: { medAction: "cancel-take", medId: med.id }
+                  })
+                ])
+              ])
             );
           } else {
-            actionChildren.push(
-              el("button", { type: "button", className: "primary", textContent: "I Took This Medicine", dataset: { medAction: "take", medId: med.id } })
-            );
-          }
+            const actionChildren = [];
+            if (med.taken) {
+              actionChildren.push(
+                el("button", { type: "button", className: "success-btn", textContent: "Taken at " + (med.takenAt || "Today") + " ✓" }),
+                el("button", { type: "button", textContent: "Undo", dataset: { medAction: "undo", medId: med.id } })
+              );
+            } else {
+              actionChildren.push(
+                el("button", { type: "button", className: "primary", textContent: "I Took This Medicine", dataset: { medAction: "take", medId: med.id } })
+              );
+            }
 
-          if (med.isCustom) {
-            actionChildren.push(
-              el("button", {
-                type: "button",
-                className: "btn-remove",
-                textContent: "Remove",
-                "aria-label": "Remove " + med.name,
-                dataset: { medAction: "remove", medId: med.id }
-              })
-            );
+            if (med.isCustom) {
+              actionChildren.push(
+                el("button", {
+                  type: "button",
+                  className: "btn-remove",
+                  textContent: "Remove",
+                  "aria-label": "Remove " + med.name,
+                  dataset: { medAction: "remove", medId: med.id }
+                })
+              );
+            }
+
+            cardChildren.push(el("div", { className: "med-actions" }, actionChildren));
           }
 
           frag.appendChild(
-            el("div", { className: "med-card" + (med.taken ? " is-taken" : "") }, [
-              el("div", null, infoChildren),
-              el("div", { className: "med-actions" }, actionChildren)
-            ])
+            el("div", { className: "med-card" + (med.taken ? " is-taken" : "") }, cardChildren)
           );
         });
 
         els.medList.replaceChildren(frag);
+        if (state.pendingMedId) {
+          const activeInput = els.medList.querySelector('[data-med-time-input="' + state.pendingMedId + '"]');
+          if (activeInput) {
+            activeInput.focus();
+            activeInput.select();
+          }
+        }
         renderTodayCard();
       }
 
@@ -2289,8 +2430,6 @@
           moodReadout: byId("mood-readout"),
           checkinNote: byId("checkin-note"),
           saveCheckinBtn: byId("save-checkin-btn"),
-          checkinSavedBanner: byId("checkin-saved-banner"),
-          bannerViewHistoryBtn: byId("banner-view-history-btn"),
           goCheckinBtn: byId("go-checkin-btn"),
           medsProgressText: byId("meds-progress-text"),
           medList: byId("med-list"),
@@ -2443,14 +2582,12 @@
           els.saveCheckinBtn.classList.remove("primary");
           els.saveCheckinBtn.classList.add("success-btn");
           els.saveCheckinBtn.textContent = "Saved Today's Check-in ✓";
-          els.checkinSavedBanner.classList.remove("hidden");
           showToast("Today's check-in saved");
         });
 
-        els.bannerViewHistoryBtn.addEventListener("click", () => setTab("history"));
         els.goCheckinBtn.addEventListener("click", () => setTab("checkin"));
 
-        // Delegated medicine actions (Take / Undo / 2-tap Remove)
+        // Delegated medicine actions (Take / Manual Time / Undo / 2-tap Remove)
         els.medList.addEventListener("click", (e) => {
           const btn = e.target.closest("button[data-med-action]");
           if (!btn) return;
@@ -2460,11 +2597,24 @@
           if (!med) return;
 
           if (action === "take") {
-            const now = new Date();
-            med.taken = true;
-            med.takenAt = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+            state.pendingMedId = med.id;
             renderMedicines();
-            showToast("Great — marked " + med.name + " as taken");
+          } else if (action === "confirm-take") {
+            const input = els.medList.querySelector('[data-med-time-input="' + med.id + '"]');
+            const manualTime = input ? input.value.trim() : "";
+            if (!manualTime) {
+              showToast("Please write the time you took this medicine");
+              if (input) input.focus();
+              return;
+            }
+            med.taken = true;
+            med.takenAt = manualTime;
+            state.pendingMedId = null;
+            renderMedicines();
+            showToast("Great — marked " + med.name + " as taken at " + manualTime);
+          } else if (action === "cancel-take") {
+            state.pendingMedId = null;
+            renderMedicines();
           } else if (action === "undo") {
             med.taken = false;
             med.takenAt = "";
@@ -2472,6 +2622,7 @@
             showToast("Marked " + med.name + " as not taken yet");
           } else if (action === "remove") {
             if (btn.dataset.confirm === "true") {
+              if (state.pendingMedId === med.id) state.pendingMedId = null;
               state.medicines = state.medicines.filter((item) => item.id !== med.id);
               renderMedicines();
               showToast("Removed " + med.name);
@@ -2487,6 +2638,23 @@
               }, 3500);
               activeTimers.add(timerId);
             }
+          }
+        });
+
+        // Keyboard shortcuts for manual medicine time input (Enter to save, Escape to cancel)
+        els.medList.addEventListener("keydown", (e) => {
+          const input = e.target.closest("input[data-med-time-input]");
+          if (!input) return;
+          if (e.key === "Enter") {
+            e.preventDefault();
+            const confirmBtn = els.medList.querySelector(
+              'button[data-med-action="confirm-take"][data-med-id="' + input.dataset.medTimeInput + '"]'
+            );
+            if (confirmBtn) confirmBtn.click();
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            state.pendingMedId = null;
+            renderMedicines();
           }
         });
 
