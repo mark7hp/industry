@@ -35,6 +35,8 @@
       --border-w: 1px;
       --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.06);
       --shadow-primary: 0 1px 2px rgba(29, 78, 216, 0.25);
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     /* Dark Theme */
@@ -70,40 +72,53 @@
       --text: #000000;
       --text-secondary: #000000;
       --text-muted: #000000;
-      --primary: #002984;
+      --primary: #000000;
       --primary-hover: #000000;
       --primary-soft: #ffea00;
       --primary-border: #000000;
       --primary-text: #ffffff;
-      --success: #004d1a;
-      --success-bg: #d9ffe6;
+      --success: #000000;
+      --success-bg: #ffea00;
       --success-border: #000000;
       --focus-ring: #000000;
-      --border-w: 2px;
-      --shadow-card: none;
-      --shadow-primary: none;
+      --border-w: 1px;
+      --shadow-card: inset 0 0 0 1px #000000;
+      --shadow-primary: inset 0 0 0 1px #000000;
     }
 
     [data-theme="contrast"] .box,
     [data-theme="contrast"] .timeline-card,
-    [data-theme="contrast"] .pledge-card,
+    [data-theme="contrast"] .today-card,
     [data-theme="contrast"] .step-block,
     [data-theme="contrast"] .med-card,
     [data-theme="contrast"] .milestone-item,
     [data-theme="contrast"] .history-entry,
-    [data-theme="contrast"] button,
+    [data-theme="contrast"] button:not(.brand),
     [data-theme="contrast"] .btn,
     [data-theme="contrast"] input,
     [data-theme="contrast"] select,
-    [data-theme="contrast"] textarea {
-      border-width: 2px;
+    [data-theme="contrast"] textarea,
+    [data-theme="contrast"] .seg-group,
+    [data-theme="contrast"] .section-tabs,
+    [data-theme="contrast"] .readout-bar,
+    [data-theme="contrast"] .success-banner,
+    [data-theme="contrast"] .summary-output {
       border-color: #000000;
+      box-shadow: inset 0 0 0 1px #000000;
     }
 
-    [data-theme="contrast"] button:hover,
-    [data-theme="contrast"] .btn:hover {
+    [data-theme="contrast"] .seg-group button,
+    [data-theme="contrast"] .section-tabs button {
+      box-shadow: none;
+    }
+
+    [data-theme="contrast"] button:not(.brand):hover,
+    [data-theme="contrast"] .btn:hover,
+    [data-theme="contrast"] button.primary:hover,
+    [data-theme="contrast"] .btn.primary:hover {
       background: #ffea00;
       color: #000000;
+      border-color: #000000;
     }
 
     [data-theme="contrast"] .choice-selected,
@@ -115,9 +130,9 @@
     }
 
     /* Text Size Scaling on Root Element */
-    html[data-font-size="normal"], [data-font-size="normal"] { --base-font: 15px; }
-    html[data-font-size="large"], [data-font-size="large"] { --base-font: 17.5px; }
-    html[data-font-size="xlarge"], [data-font-size="xlarge"] { --base-font: 20px; }
+    html[data-font-size="normal"] { --base-font: 15px; }
+    html[data-font-size="large"] { --base-font: 17.5px; }
+    html[data-font-size="xlarge"] { --base-font: 20px; }
 
     /* ==========================================================================
        2. BASE RESET & ACCESSIBILITY
@@ -137,11 +152,18 @@
 
     body {
       margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: var(--bg);
       color: var(--text);
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      flex: 1;
     }
 
     h1, h2, h3, h4, p {
@@ -230,10 +252,15 @@
       display: inline-flex;
       align-items: center;
       gap: 0.6rem;
+      padding: 0;
+      margin: 0;
+      border: none;
+      background: transparent;
       text-decoration: none;
       font-weight: 700;
       font-size: 1.15rem;
       color: var(--text);
+      cursor: pointer;
     }
 
     .brand-logo {
@@ -279,7 +306,7 @@
     /* ==========================================================================
        4. BUTTONS, INPUTS & CARDS
        ========================================================================== */
-    button, .btn {
+    button:not(.brand), .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -299,26 +326,24 @@
       transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms ease, box-shadow 180ms ease;
     }
 
-    [data-motion="standard"] button:active,
+    [data-motion="standard"] button:not(.brand):active,
     [data-motion="standard"] .btn:active {
-      transform: scale(0.98);
+      transform: scale(0.97);
     }
 
-    [data-motion="reduced"] button,
-    [data-motion="reduced"] .btn,
-    [data-motion="reduced"] .recovery-fill,
-    [data-motion="reduced"] .box,
-    [data-motion="reduced"] .a11y-panel,
-    [data-motion="reduced"] .toast {
-      transition: none !important;
-      animation: none !important;
-      transform: none !important;
+    [data-motion="reduced"] *,
+    [data-motion="reduced"] *::before,
+    [data-motion="reduced"] *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
 
     @keyframes fadeSlideIn {
       from {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(10px);
       }
       to {
         opacity: 1;
@@ -326,13 +351,41 @@
       }
     }
 
-    [data-motion="standard"] section:not(.hidden),
-    [data-motion="standard"] .a11y-panel:not(.hidden),
-    [data-motion="standard"] .success-banner:not(.hidden) {
-      animation: fadeSlideIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    @keyframes choicePop {
+      0% { transform: scale(0.94); }
+      60% { transform: scale(1.03); }
+      100% { transform: scale(1); }
     }
 
-    button:hover, .btn:hover {
+    @keyframes checkPop {
+      0% { transform: scale(0.7); }
+      65% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes cardSettle {
+      0% { transform: scale(0.985); }
+      100% { transform: scale(1); }
+    }
+
+    [data-motion="standard"] section:not(.hidden),
+    [data-motion="standard"] .success-banner:not(.hidden) {
+      animation: fadeSlideIn 280ms var(--ease-out);
+    }
+
+    [data-motion="standard"] .choice-selected {
+      animation: choicePop 240ms var(--ease-spring);
+    }
+
+    [data-motion="standard"] button.goal-item.is-done .goal-check {
+      animation: checkPop 260ms var(--ease-spring);
+    }
+
+    [data-motion="standard"] .med-card.is-taken {
+      animation: cardSettle 240ms var(--ease-out);
+    }
+
+    button:not(.brand):hover, .btn:hover {
       background: var(--primary-soft);
       border-color: var(--primary);
     }
@@ -418,8 +471,22 @@
        5. ACCESSIBILITY DRAWER
        ========================================================================== */
     .a11y-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
       background: var(--surface-2);
-      border-bottom: var(--border-w) solid var(--border);
+      border-bottom: 0 solid var(--border);
+      transition: grid-template-rows 280ms var(--ease-out), opacity 220ms ease, border-bottom-width 220ms ease;
+    }
+
+    .a11y-panel.is-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      border-bottom-width: var(--border-w);
+    }
+
+    .a11y-clip {
+      overflow: hidden;
     }
 
     .a11y-inner {
@@ -447,6 +514,10 @@
       border-radius: var(--radius-sm);
       padding: 3px;
       gap: 3px;
+    }
+
+    .seg-group.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .seg-group button {
@@ -653,8 +724,8 @@
       transition: width 220ms ease;
     }
 
-    /* Daily Pledge Card */
-    .pledge-card {
+    /* Today at a Glance & Daily Goals Card */
+    .today-card {
       background: var(--surface);
       border: var(--border-w) solid var(--border);
       border-radius: var(--radius-md);
@@ -662,21 +733,98 @@
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
-      gap: 0.9rem;
+      gap: 0.95rem;
     }
 
-    .pledge-quote {
-      font-size: 1.05rem;
-      color: var(--text);
-      font-style: italic;
-      border-left: 3px solid var(--primary);
-      padding-left: 0.85rem;
+    .glance-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
     }
 
-    @media (max-width: 540px) {
-      .pledge-card button {
-        width: 100%;
-      }
+    button.glance-row {
+      width: 100%;
+      justify-content: space-between;
+      padding: 0.55rem 0.8rem;
+      background: var(--bg);
+      border-color: var(--border);
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    button.glance-row.is-done {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+    }
+
+    .glance-badge {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    button.glance-row.is-done .glance-badge {
+      color: var(--success);
+    }
+
+    .goals-block {
+      border-top: var(--border-w) solid var(--border);
+      padding-top: 0.9rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .goals-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .goal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    button.goal-item {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      background: var(--bg);
+      border-color: var(--border);
+      font-weight: 500;
+      font-size: 0.92rem;
+    }
+
+    button.goal-item.is-done {
+      background: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    .goal-check {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 0.78rem;
+      line-height: 1;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 200ms var(--ease-spring);
+    }
+
+    button.goal-item.is-done .goal-check {
+      background: var(--success);
+      border-color: var(--success);
+      color: var(--primary-text);
     }
 
     /* Section Tabs */
@@ -853,17 +1001,17 @@
     .workspace {
       max-width: 640px;
       margin: 0 auto;
-      padding: 1.5rem 1.25rem 3rem;
+      padding: 1.25rem 1rem 2.75rem;
       display: flex;
       flex-direction: column;
-      gap: 1.35rem;
+      gap: 1.25rem;
     }
 
     .workspace-header {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.75rem;
       flex-wrap: wrap;
     }
 
@@ -872,7 +1020,7 @@
     .workspace-main {
       display: flex;
       flex-direction: column;
-      gap: 1.35rem;
+      gap: 1.25rem;
     }
 
     @media (min-width: 900px) {
@@ -922,17 +1070,17 @@
       border: var(--border-w) solid var(--border);
       border-top: 4px solid var(--primary);
       border-radius: var(--radius-md);
-      padding: 1.35rem;
+      padding: 1.25rem;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
-      gap: 1.1rem;
+      gap: 1rem;
     }
 
     .timeline-pair {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
+      grid-template-columns: 1fr;
+      gap: 0.95rem;
     }
 
     .timeline-stat {
@@ -942,8 +1090,22 @@
     }
 
     .timeline-stat + .timeline-stat {
-      border-left: var(--border-w) solid var(--border);
-      padding-left: 1rem;
+      border-top: var(--border-w) solid var(--border);
+      padding-top: 0.95rem;
+    }
+
+    @media (min-width: 460px) and (max-width: 899px) {
+      .timeline-pair {
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+
+      .timeline-stat + .timeline-stat {
+        border-top: none;
+        border-left: var(--border-w) solid var(--border);
+        padding-top: 0;
+        padding-left: 1rem;
+      }
     }
 
     .timeline-label {
@@ -983,7 +1145,7 @@
       height: 100%;
       background: var(--primary);
       border-radius: 4px;
-      transition: width 220ms ease;
+      transition: width 650ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Daily Pledge Card */
@@ -991,7 +1153,7 @@
       background: var(--surface);
       border: var(--border-w) solid var(--border);
       border-radius: var(--radius-md);
-      padding: 1.35rem;
+      padding: 1.25rem;
       box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
@@ -1009,7 +1171,7 @@
     /* Section Tabs */
     .section-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       background: var(--surface-2);
       border: var(--border-w) solid var(--border);
       border-radius: var(--radius-md);
@@ -1019,12 +1181,14 @@
 
     .section-tabs button {
       width: 100%;
-      min-height: 44px;
-      height: 44px;
+      min-height: 46px;
+      height: 100%;
       border: none;
       background: transparent;
-      padding: 0 0.65rem;
+      padding: 0.45rem 0.4rem;
       font-weight: 600;
+      font-size: 0.92rem;
+      line-height: 1.2;
       color: var(--text-secondary);
     }
 
@@ -1039,14 +1203,14 @@
       background: var(--bg);
       border: var(--border-w) solid var(--border);
       border-radius: var(--radius-md);
-      padding: 1.15rem;
+      padding: 1.1rem;
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
     }
 
     .step-title {
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       font-weight: 700;
       color: var(--text);
     }
@@ -1063,41 +1227,45 @@
 
     .pain-grid {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 0.45rem;
     }
 
-    @media (min-width: 540px) {
+    @media (min-width: 440px) {
       .pain-grid {
-        grid-template-columns: repeat(11, 1fr);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 640px) {
+      .pain-grid {
+        grid-template-columns: repeat(11, minmax(0, 1fr));
       }
     }
 
     .pain-grid button {
       width: 100%;
       min-height: 44px;
-      height: 44px;
       padding: 0;
       font-weight: 700;
     }
 
     .sleep-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.5rem;
     }
 
     @media (min-width: 540px) {
       .sleep-grid {
-        grid-template-columns: repeat(5, 1fr);
+        grid-template-columns: repeat(5, minmax(0, 1fr));
       }
     }
 
     .sleep-grid button {
       width: 100%;
       min-height: 44px;
-      height: 44px;
-      padding: 0 0.5rem;
+      padding: 0.45rem 0.4rem;
     }
 
     .mood-grid {
@@ -1108,26 +1276,14 @@
 
     @media (min-width: 540px) {
       .mood-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
 
     .mood-grid button {
       width: 100%;
       min-height: 44px;
-      height: 44px;
-    }
-
-    .mood-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.5rem;
-    }
-
-    @media (min-width: 540px) {
-      .mood-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
+      padding: 0.5rem 0.65rem;
     }
 
     .choice-selected {
@@ -1146,6 +1302,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.85rem;
+      transition: background-color 240ms ease, border-color 240ms ease;
     }
 
     .med-card.is-taken {
@@ -1186,6 +1343,14 @@
     }
 
     @media (max-width: 540px) {
+      .pledge-card button,
+      .med-actions button,
+      #add-med-form button,
+      #generate-summary-btn,
+      #copy-summary-btn {
+        width: 100%;
+      }
+
       .med-actions .btn-remove {
         margin-left: 0;
       }
@@ -1305,7 +1470,9 @@
       position: fixed;
       bottom: 1.25rem;
       left: 50%;
-      transform: translateX(-50%);
+      transform: translate(-50%, 14px);
+      opacity: 0;
+      pointer-events: none;
       background: var(--text);
       color: var(--surface);
       padding: 0.75rem 1.2rem;
@@ -1313,18 +1480,12 @@
       font-weight: 600;
       z-index: 90;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-      animation: toastPop 200ms ease;
+      transition: opacity 220ms var(--ease-out), transform 260ms var(--ease-out);
     }
 
-    @keyframes toastPop {
-      from {
-        opacity: 0;
-        transform: translate(-50%, 10px);
-      }
-      to {
-        opacity: 1;
-        transform: translate(-50%, 0);
-      }
+    .toast.is-visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
     }
   </style>
 </head>
@@ -1334,14 +1495,14 @@
   <!-- Top Bar -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="#app" class="brand" data-route="app" aria-label="MedTrack Home">
+      <button type="button" class="brand" data-route="app" aria-label="MedTrack Home">
         <span class="brand-logo" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 5v14M5 12h14" />
           </svg>
         </span>
         <span>MedTrack</span>
-      </a>
+      </button>
       <nav class="topbar-nav" aria-label="Primary controls">
         <a href="#home" class="btn" data-route="home" id="nav-setup-link">Edit Details</a>
         <button type="button" id="a11y-toggle-btn" aria-expanded="false" aria-controls="a11y-panel">
@@ -1351,29 +1512,31 @@
     </div>
 
     <!-- Accessibility Panel -->
-    <div id="a11y-panel" class="a11y-panel hidden" role="region" aria-label="Accessibility settings">
-      <div class="a11y-inner">
-        <div class="field">
-          <label>Text Size</label>
-          <div class="seg-group" role="group" aria-label="Text size">
-            <button type="button" data-set-font="normal" aria-pressed="true">Normal</button>
-            <button type="button" data-set-font="large" aria-pressed="false">Large</button>
-            <button type="button" data-set-font="xlarge" aria-pressed="false">Extra Large</button>
+    <div id="a11y-panel" class="a11y-panel" role="region" aria-label="Accessibility settings" aria-hidden="true" inert>
+      <div class="a11y-clip">
+        <div class="a11y-inner">
+          <div class="field">
+            <label>Text Size</label>
+            <div class="seg-group" role="group" aria-label="Text size">
+              <button type="button" data-set-font="normal" aria-pressed="true">Normal</button>
+              <button type="button" data-set-font="large" aria-pressed="false">Large</button>
+              <button type="button" data-set-font="xlarge" aria-pressed="false">Extra Large</button>
+            </div>
           </div>
-        </div>
-        <div class="field">
-          <label>Screen Colours</label>
-          <div class="seg-group" role="group" aria-label="Colour theme">
-            <button type="button" data-set-theme="light" aria-pressed="true">Light Blue</button>
-            <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
-            <button type="button" data-set-theme="contrast" aria-pressed="false">High Contrast</button>
+          <div class="field">
+            <label>Screen Colours</label>
+            <div class="seg-group" role="group" aria-label="Colour theme">
+              <button type="button" data-set-theme="light" aria-pressed="true">Light Blue</button>
+              <button type="button" data-set-theme="dark" aria-pressed="false">Dark</button>
+              <button type="button" data-set-theme="contrast" aria-pressed="false">High Contrast</button>
+            </div>
           </div>
-        </div>
-        <div class="field">
-          <label>Animations</label>
-          <div class="seg-group" role="group" aria-label="Animations">
-            <button type="button" data-set-motion="standard" aria-pressed="true">Standard</button>
-            <button type="button" data-set-motion="reduced" aria-pressed="false">Off</button>
+          <div class="field">
+            <label>Animations</label>
+            <div class="seg-group cols-2" role="group" aria-label="Animations">
+              <button type="button" data-set-motion="standard" aria-pressed="true">Standard</button>
+              <button type="button" data-set-motion="reduced" aria-pressed="false">Off</button>
+            </div>
           </div>
         </div>
       </div>
@@ -1446,7 +1609,7 @@
 
       <!-- Responsive Body: Sticky Left Rail on Desktop, Stacked Single Column on Phone -->
       <div class="workspace-body">
-        <aside class="workspace-rail" aria-label="Recovery counter and daily pledge">
+        <aside class="workspace-rail" aria-label="Recovery counter and daily overview">
           <!-- I Am Sober-Style Recovery Counter -->
           <section class="timeline-card" aria-label="Recovery time overview">
             <div class="timeline-pair">
@@ -1462,19 +1625,30 @@
               </div>
             </div>
             <div class="recovery-track" role="progressbar" id="recovery-progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="17" aria-label="Recovery progress">
-              <div class="recovery-fill" id="recovery-fill" style="width: 17%;"></div>
+              <div class="recovery-fill" id="recovery-fill" style="width: 0%;"></div>
             </div>
           </section>
 
-          <!-- Daily Pledge Card -->
-          <section class="pledge-card" aria-label="Daily recovery pledge">
-            <span class="timeline-label">Today's intention</span>
-            <p class="pledge-quote" id="pledge-text">
-              "Today I will be patient with my body, rest when I need to, and take my recovery one step at a time."
-            </p>
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
-              <button type="button" class="primary" id="pledge-btn">Make Today's Pledge</button>
-              <span class="muted" id="pledge-status" style="font-size: 0.92rem;">Tap to commit to today</span>
+          <!-- Today at a Glance & Daily Goals -->
+          <section class="today-card" aria-label="Today at a glance and daily goals">
+            <span class="timeline-label">Today at a glance</span>
+            <div class="glance-list">
+              <button type="button" class="glance-row" id="glance-checkin-btn" data-jump-tab="checkin">
+                <span>Daily check-in</span>
+                <span class="glance-badge" id="glance-checkin-status">Not done yet</span>
+              </button>
+              <button type="button" class="glance-row" id="glance-meds-btn" data-jump-tab="meds">
+                <span>Medicines</span>
+                <span class="glance-badge" id="glance-meds-status">2 of 3 taken</span>
+              </button>
+            </div>
+
+            <div class="goals-block">
+              <div class="goals-header">
+                <span class="timeline-label">Today's goals</span>
+                <span class="muted" id="goals-count" style="font-size: 0.85rem;">0 of 3 done</span>
+              </div>
+              <div class="goal-list" id="goal-list" role="group" aria-label="Daily recovery goals"></div>
             </div>
           </section>
         </aside>
@@ -1611,14 +1785,14 @@
     </div>
   </footer>
 
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
     (function () {
       "use strict";
 
       /* ========================================================================
-         APP STATE
+         1. APPLICATION STATE
          ======================================================================== */
       const state = {
         route: "app",
@@ -1629,7 +1803,12 @@
           daysSince: 7,
           totalDays: 42
         },
-        pledgedToday: false,
+        checkedInToday: false,
+        goals: [
+          { id: "goal-1", label: "Rest & elevate", done: false },
+          { id: "goal-2", label: "Gentle exercises", done: false },
+          { id: "goal-3", label: "Stay hydrated", done: false }
+        ],
         draft: {
           pain: 3,
           sleep: 8,
@@ -1643,7 +1822,8 @@
             time: "Morning (8:00 AM)",
             note: "Take 2 tablets with water after breakfast",
             taken: true,
-            takenAt: "08:15"
+            takenAt: "08:15",
+            isCustom: false
           },
           {
             id: "med-2",
@@ -1651,7 +1831,8 @@
             time: "Midday (1:00 PM)",
             note: "Supports bone healing — take 1 tablet with lunch",
             taken: true,
-            takenAt: "13:05"
+            takenAt: "13:05",
+            isCustom: false
           },
           {
             id: "med-3",
@@ -1659,7 +1840,8 @@
             time: "Evening (8:00 PM)",
             note: "Take 2 tablets before bed if sore",
             taken: false,
-            takenAt: ""
+            takenAt: "",
+            isCustom: false
           }
         ],
         checkins: [
@@ -1687,17 +1869,43 @@
         ]
       };
 
+      // Cached DOM references & active timers
+      const els = {};
+      const activeTimers = new Set();
+      let toastTimer = null;
+
       /* ========================================================================
-         HELPERS
+         2. UTILITY HELPERS (SAFE DOM BUILDER, TOAST, FORMATTERS)
          ======================================================================== */
+      function el(tag, props, children) {
+        const node = document.createElement(tag);
+        if (props) {
+          for (const [key, val] of Object.entries(props)) {
+            if (key === "className") node.className = val;
+            else if (key === "textContent") node.textContent = val;
+            else if (key === "dataset") Object.assign(node.dataset, val);
+            else if (key === "style") Object.assign(node.style, val);
+            else node.setAttribute(key, val);
+          }
+        }
+        if (children) {
+          children.forEach((child) => {
+            if (child) node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+          });
+        }
+        return node;
+      }
+
+      function clearRemoveTimers() {
+        activeTimers.forEach((id) => clearTimeout(id));
+        activeTimers.clear();
+      }
+
       function showToast(msg) {
-        const toast = document.getElementById("toast");
-        toast.textContent = msg;
-        toast.classList.remove("hidden");
-        clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => {
-          toast.classList.add("hidden");
-        }, 2800);
+        els.toast.textContent = msg;
+        els.toast.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove("is-visible"), 2600);
       }
 
       function painDescription(val) {
@@ -1708,258 +1916,227 @@
       }
 
       /* ========================================================================
-         NAVIGATION & TABS
+         3. NAVIGATION & TAB SWITCHING
          ======================================================================== */
       function setRoute(route) {
         state.route = route;
-        document.getElementById("home").classList.toggle("hidden", route !== "home");
-        document.getElementById("app").classList.toggle("hidden", route !== "app");
+        const isHome = route === "home";
+        els.home.classList.toggle("hidden", !isHome);
+        els.app.classList.toggle("hidden", route !== "app");
+        els.navSetupLink.classList.toggle("primary", isHome);
+        els.navSetupLink.setAttribute("aria-current", isHome ? "page" : "false");
 
-        if (route === "home") {
-          document.getElementById("setup-name").value = state.profile.name;
-          document.getElementById("setup-condition").value = state.profile.condition;
-          document.getElementById("setup-days-since").value = state.profile.daysSince;
-          document.getElementById("setup-total-days").value = String(state.profile.totalDays);
+        if (isHome) {
+          els.setupName.value = state.profile.name;
+          els.setupCondition.value = state.profile.condition;
+          els.setupDaysSince.value = state.profile.daysSince;
+          els.setupTotalDays.value = String(state.profile.totalDays);
         }
       }
 
       function setTab(tab) {
         state.activeTab = tab;
-        const tabs = ["checkin", "meds", "history"];
-        tabs.forEach((t) => {
-          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+        els.tabSections.forEach((section, key) => {
+          section.classList.toggle("hidden", key !== tab);
         });
-        document.querySelectorAll("#sidebar-tabs button").forEach((btn) => {
+        els.tabButtons.forEach((btn) => {
           btn.setAttribute("aria-current", btn.dataset.tab === tab ? "page" : "false");
         });
       }
 
       /* ========================================================================
-         RENDER PROFILE, RECOVERY TIMELINE & PLEDGE
+         4. RENDERERS (BATCHED WITH DOCUMENTFRAGMENT, ZERO RAW INNERHTML)
          ======================================================================== */
       function renderOverview() {
         const { name, condition, daysSince, totalDays } = state.profile;
-        document.getElementById("greeting-title").textContent = "Hello, " + (name || "Friend");
-        document.getElementById("greeting-subtitle").textContent = "Recovering from: " + (condition || "Daily healing");
+        els.greetingTitle.textContent = "Hello, " + (name || "Friend");
+        els.greetingSubtitle.textContent = "Recovering from: " + (condition || "Daily healing");
 
         const safeDaysSince = Math.max(0, Number(daysSince) || 0);
         const safeTotal = Math.max(1, Number(totalDays) || 42);
         const daysLeft = Math.max(0, safeTotal - safeDaysSince);
         const pct = Math.min(100, Math.round((safeDaysSince / safeTotal) * 100));
-
-        document.getElementById("time-since-val").textContent =
-          safeDaysSince === 1 ? "1 day" : safeDaysSince + " days";
-
         const weeksDone = Math.floor(safeDaysSince / 7);
-        document.getElementById("time-since-sub").textContent =
-          weeksDone >= 1
-            ? weeksDone + (weeksDone === 1 ? " full week" : " full weeks") + " of healing"
-            : "Every day builds strength";
 
-        document.getElementById("time-till-val").textContent =
+        els.timeSinceVal.textContent = safeDaysSince === 1 ? "1 day" : safeDaysSince + " days";
+        els.timeSinceSub.textContent = weeksDone >= 1
+          ? weeksDone + (weeksDone === 1 ? " full week" : " full weeks") + " of healing"
+          : "Every day builds strength";
+
+        els.timeTillVal.textContent =
           daysLeft === 0 ? "Target reached!" : daysLeft === 1 ? "1 day left" : daysLeft + " days left";
+        els.timeTillSub.textContent = pct + "% of recovery complete";
 
-        document.getElementById("time-till-sub").textContent = pct + "% of recovery complete";
+        els.recoveryBar.setAttribute("aria-valuenow", String(pct));
+        els.recoveryFill.style.width = pct + "%";
 
-        const bar = document.getElementById("recovery-progressbar");
-        bar.setAttribute("aria-valuenow", String(pct));
-        document.getElementById("recovery-fill").style.width = pct + "%";
-
-        const pledgeBtn = document.getElementById("pledge-btn");
-        const pledgeStatus = document.getElementById("pledge-status");
-        if (state.pledgedToday) {
-          pledgeBtn.textContent = "Pledged Today ✓";
-          pledgeBtn.className = "success-btn";
-          pledgeStatus.textContent = "Committed for today";
-        } else {
-          pledgeBtn.textContent = "Make Today's Pledge";
-          pledgeBtn.className = "primary";
-          pledgeStatus.textContent = "Tap to commit to today";
-        }
+        renderTodayCard();
       }
 
-      /* ========================================================================
-         RENDER CHECK-IN CONTROLS
-         ======================================================================== */
-      function buildCheckinButtons() {
-        const painWrap = document.getElementById("pain-buttons");
-        painWrap.innerHTML = "";
-        for (let i = 0; i <= 10; i++) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.textContent = String(i);
-          btn.dataset.pain = String(i);
-          if (i === state.draft.pain) btn.classList.add("choice-selected");
-          btn.addEventListener("click", () => {
-            state.draft.pain = i;
-            updateCheckinSelectionUI();
-          });
-          painWrap.appendChild(btn);
+      function renderTodayCard() {
+        // Live check-in status
+        els.glanceCheckinBtn.classList.toggle("is-done", state.checkedInToday);
+        els.glanceCheckinStatus.textContent = state.checkedInToday ? "Done ✓" : "Not done yet";
+
+        // Live medicines status
+        const totalMeds = state.medicines.length;
+        const takenMeds = state.medicines.reduce((acc, m) => acc + (m.taken ? 1 : 0), 0);
+        const allMedsDone = totalMeds > 0 && takenMeds === totalMeds;
+        els.glanceMedsBtn.classList.toggle("is-done", allMedsDone);
+        if (totalMeds === 0) {
+          els.glanceMedsStatus.textContent = "None listed";
+        } else if (allMedsDone) {
+          els.glanceMedsStatus.textContent = "All " + totalMeds + " taken ✓";
+        } else {
+          els.glanceMedsStatus.textContent = takenMeds + " of " + totalMeds + " taken";
         }
 
-        const sleepWrap = document.getElementById("sleep-buttons");
-        sleepWrap.innerHTML = "";
-        for (let h = 3; h <= 12; h++) {
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.textContent = h + " hrs";
-          btn.dataset.sleep = String(h);
-          if (h === state.draft.sleep) btn.classList.add("choice-selected");
-          btn.addEventListener("click", () => {
-            state.draft.sleep = h;
-            updateCheckinSelectionUI();
-          });
-          sleepWrap.appendChild(btn);
-        }
+        // Daily goals checklist
+        const doneGoals = state.goals.reduce((acc, g) => acc + (g.done ? 1 : 0), 0);
+        els.goalsCount.textContent = doneGoals + " of " + state.goals.length + " done";
 
-        document.querySelectorAll("#mood-buttons button").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            state.draft.mood = btn.dataset.mood;
-            updateCheckinSelectionUI();
-          });
+        const frag = document.createDocumentFragment();
+        state.goals.forEach((goal) => {
+          frag.appendChild(
+            el("button", {
+              type: "button",
+              className: "goal-item" + (goal.done ? " is-done" : ""),
+              "aria-pressed": String(goal.done),
+              dataset: { goalId: goal.id }
+            }, [
+              el("span", { className: "goal-check", "aria-hidden": "true", textContent: goal.done ? "✓" : "" }),
+              el("span", { textContent: goal.label })
+            ])
+          );
         });
+        els.goalList.replaceChildren(frag);
+      }
+
+      function buildCheckinButtons() {
+        const painFrag = document.createDocumentFragment();
+        for (let i = 0; i <= 10; i++) {
+          painFrag.appendChild(
+            el("button", {
+              type: "button",
+              textContent: String(i),
+              dataset: { pain: String(i) }
+            })
+          );
+        }
+        els.painButtons.replaceChildren(painFrag);
+
+        const sleepFrag = document.createDocumentFragment();
+        for (let h = 3; h <= 12; h++) {
+          sleepFrag.appendChild(
+            el("button", {
+              type: "button",
+              textContent: h + " hrs",
+              dataset: { sleep: String(h) }
+            })
+          );
+        }
+        els.sleepButtons.replaceChildren(sleepFrag);
+      }
+
+      function resetSaveCheckinButton() {
+        els.saveCheckinBtn.classList.remove("success-btn");
+        els.saveCheckinBtn.classList.add("primary");
+        els.saveCheckinBtn.textContent = "Save Today's Check-in";
       }
 
       function updateCheckinSelectionUI() {
-        document.querySelectorAll("#pain-buttons button").forEach((btn) => {
-          btn.classList.toggle("choice-selected", Number(btn.dataset.pain) === state.draft.pain);
-        });
-        document.getElementById("pain-readout").textContent =
+        for (const btn of els.painButtons.children) {
+          const active = Number(btn.dataset.pain) === state.draft.pain;
+          btn.classList.toggle("choice-selected", active);
+          btn.setAttribute("aria-pressed", String(active));
+        }
+        els.painReadout.textContent =
           "Selected: " + state.draft.pain + " out of 10 (" + painDescription(state.draft.pain) + ")";
 
-        document.querySelectorAll("#sleep-buttons button").forEach((btn) => {
-          btn.classList.toggle("choice-selected", Number(btn.dataset.sleep) === state.draft.sleep);
-        });
-        document.getElementById("sleep-readout").textContent =
-          "Selected: " + state.draft.sleep + " hours of sleep";
+        for (const btn of els.sleepButtons.children) {
+          const active = Number(btn.dataset.sleep) === state.draft.sleep;
+          btn.classList.toggle("choice-selected", active);
+          btn.setAttribute("aria-pressed", String(active));
+        }
+        els.sleepReadout.textContent = "Selected: " + state.draft.sleep + " hours of sleep";
 
-        document.querySelectorAll("#mood-buttons button").forEach((btn) => {
-          btn.classList.toggle("choice-selected", btn.dataset.mood === state.draft.mood);
-        });
-        document.getElementById("mood-readout").textContent =
-          "Selected: " + state.draft.mood;
+        for (const btn of els.moodButtons.children) {
+          const active = btn.dataset.mood === state.draft.mood;
+          btn.classList.toggle("choice-selected", active);
+          btn.setAttribute("aria-pressed", String(active));
+        }
+        els.moodReadout.textContent = "Selected: " + state.draft.mood;
 
         resetSaveCheckinButton();
       }
 
-      function resetSaveCheckinButton() {
-        const saveBtn = document.getElementById("save-checkin-btn");
-        if (!saveBtn) return;
-        saveBtn.classList.remove("success-btn");
-        saveBtn.classList.add("primary");
-        saveBtn.textContent = "Save Today's Check-in";
-      }
-
-      /* ========================================================================
-         RENDER MEDICINES
-         ======================================================================== */
       function renderMedicines() {
-        const list = document.getElementById("med-list");
-        list.innerHTML = "";
-
-        const takenCount = state.medicines.filter((m) => m.taken).length;
+        clearRemoveTimers();
         const total = state.medicines.length;
-        const progressEl = document.getElementById("meds-progress-text");
+
         if (total === 0) {
-          progressEl.textContent = "No medicines listed right now";
-          const emptyNote = document.createElement("p");
-          emptyNote.className = "muted";
-          emptyNote.textContent = "Your medicine list is empty. Use the form below whenever you want to add one.";
-          list.appendChild(emptyNote);
+          els.medsProgressText.textContent = "No medicines listed right now";
+          els.medList.replaceChildren(
+            el("p", {
+              className: "muted",
+              textContent: "Your medicine list is empty. Use the form below whenever you want to add one."
+            })
+          );
+          renderTodayCard();
           return;
         }
 
-        progressEl.textContent =
-          takenCount === total
-            ? "All " + total + " medicines taken today ✓"
-            : takenCount + " of " + total + " medicines taken today";
+        const takenCount = state.medicines.reduce((acc, m) => acc + (m.taken ? 1 : 0), 0);
+        els.medsProgressText.textContent = takenCount === total
+          ? "All " + total + " medicines taken today ✓"
+          : takenCount + " of " + total + " medicines taken today";
 
+        const frag = document.createDocumentFragment();
         state.medicines.forEach((med) => {
-          const card = document.createElement("div");
-          card.className = "med-card" + (med.taken ? " is-taken" : "");
+          const infoChildren = [
+            el("div", { className: "med-time", textContent: med.time }),
+            el("div", { className: "med-name", textContent: med.name })
+          ];
+          if (med.note) {
+            infoChildren.push(el("p", { className: "muted", style: { marginTop: "0.2rem" }, textContent: med.note }));
+          }
 
-          const top = document.createElement("div");
-          top.innerHTML =
-            '<div class="med-time">' + med.time + "</div>" +
-            '<div class="med-name">' + med.name + "</div>" +
-            (med.note ? '<p class="muted" style="margin-top:0.2rem;">' + med.note + "</p>" : "");
-
-          const actions = document.createElement("div");
-          actions.className = "med-actions";
-
+          const actionChildren = [];
           if (med.taken) {
-            const doneBtn = document.createElement("button");
-            doneBtn.type = "button";
-            doneBtn.className = "success-btn";
-            doneBtn.textContent = "Taken at " + (med.takenAt || "Today") + " ✓";
-
-            const undoBtn = document.createElement("button");
-            undoBtn.type = "button";
-            undoBtn.textContent = "Undo";
-            undoBtn.addEventListener("click", () => {
-              med.taken = false;
-              med.takenAt = "";
-              renderMedicines();
-              showToast("Marked " + med.name + " as not taken yet");
-            });
-
-            actions.appendChild(doneBtn);
-            actions.appendChild(undoBtn);
+            actionChildren.push(
+              el("button", { type: "button", className: "success-btn", textContent: "Taken at " + (med.takenAt || "Today") + " ✓" }),
+              el("button", { type: "button", textContent: "Undo", dataset: { medAction: "undo", medId: med.id } })
+            );
           } else {
-            const takeBtn = document.createElement("button");
-            takeBtn.type = "button";
-            takeBtn.className = "primary";
-            takeBtn.textContent = "I Took This Medicine";
-            takeBtn.addEventListener("click", () => {
-              const now = new Date();
-              const hh = String(now.getHours()).padStart(2, "0");
-              const mm = String(now.getMinutes()).padStart(2, "0");
-              med.taken = true;
-              med.takenAt = hh + ":" + mm;
-              renderMedicines();
-              showToast("Great — marked " + med.name + " as taken");
-            });
-            actions.appendChild(takeBtn);
+            actionChildren.push(
+              el("button", { type: "button", className: "primary", textContent: "I Took This Medicine", dataset: { medAction: "take", medId: med.id } })
+            );
           }
 
           if (med.isCustom) {
-            const removeBtn = document.createElement("button");
-            removeBtn.type = "button";
-            removeBtn.className = "btn-remove";
-            removeBtn.textContent = "Remove";
-            removeBtn.setAttribute("aria-label", "Remove " + med.name);
-            let confirmTimer = null;
-
-            removeBtn.addEventListener("click", () => {
-              if (removeBtn.dataset.confirm === "true") {
-                clearTimeout(confirmTimer);
-                state.medicines = state.medicines.filter((item) => item.id !== med.id);
-                renderMedicines();
-                showToast("Removed " + med.name);
-              } else {
-                removeBtn.dataset.confirm = "true";
-                removeBtn.classList.add("is-confirming");
-                removeBtn.textContent = "Tap again to remove";
-                confirmTimer = setTimeout(() => {
-                  removeBtn.dataset.confirm = "false";
-                  removeBtn.classList.remove("is-confirming");
-                  removeBtn.textContent = "Remove";
-                }, 3500);
-              }
-            });
-
-            actions.appendChild(removeBtn);
+            actionChildren.push(
+              el("button", {
+                type: "button",
+                className: "btn-remove",
+                textContent: "Remove",
+                "aria-label": "Remove " + med.name,
+                dataset: { medAction: "remove", medId: med.id }
+              })
+            );
           }
 
-          card.appendChild(top);
-          card.appendChild(actions);
-          list.appendChild(card);
+          frag.appendChild(
+            el("div", { className: "med-card" + (med.taken ? " is-taken" : "") }, [
+              el("div", null, infoChildren),
+              el("div", { className: "med-actions" }, actionChildren)
+            ])
+          );
         });
+
+        els.medList.replaceChildren(frag);
+        renderTodayCard();
       }
 
-      /* ========================================================================
-         RENDER JOURNEY, MILESTONES & SUMMARY
-         ======================================================================== */
       function renderJourney() {
         const { daysSince, totalDays } = state.profile;
         const halfway = Math.max(1, Math.round(totalDays / 2));
@@ -1971,36 +2148,46 @@
           { title: "Full Recovery Target", desc: totalDays + " days milestone", unlocked: daysSince >= totalDays }
         ];
 
-        const mGrid = document.getElementById("milestone-list");
-        mGrid.innerHTML = "";
+        const mFrag = document.createDocumentFragment();
         milestones.forEach((m) => {
-          const item = document.createElement("div");
-          item.className = "milestone-item" + (m.unlocked ? " is-unlocked" : "");
-          item.innerHTML =
-            '<div><div style="font-weight:700;">' + m.title + '</div><div class="muted" style="font-size:0.9rem;">' + m.desc + "</div></div>" +
-            '<span class="badge-pill">' + (m.unlocked ? "Reached ✓" : "Upcoming") + "</span>";
-          mGrid.appendChild(item);
+          mFrag.appendChild(
+            el("div", { className: "milestone-item" + (m.unlocked ? " is-unlocked" : "") }, [
+              el("div", null, [
+                el("div", { style: { fontWeight: "700" }, textContent: m.title }),
+                el("div", { className: "muted", style: { fontSize: "0.9rem" }, textContent: m.desc })
+              ]),
+              el("span", { className: "badge-pill", textContent: m.unlocked ? "Reached ✓" : "Upcoming" })
+            ])
+          );
         });
+        els.milestoneList.replaceChildren(mFrag);
 
-        const hList = document.getElementById("history-list");
-        hList.innerHTML = "";
+        const hFrag = document.createDocumentFragment();
         state.checkins.forEach((entry) => {
-          const row = document.createElement("div");
-          row.className = "history-entry";
-          row.innerHTML =
-            '<div>' +
-              '<div style="font-weight:700;">' + entry.date + " — Pain " + entry.pain + "/10 · " + entry.sleep + " hrs sleep</div>" +
-              '<div class="muted" style="font-size:0.95rem;">Spirits: ' + entry.mood + (entry.note ? " · " + entry.note : "") + "</div>" +
-            "</div>";
-          hList.appendChild(row);
+          hFrag.appendChild(
+            el("div", { className: "history-entry" }, [
+              el("div", null, [
+                el("div", {
+                  style: { fontWeight: "700" },
+                  textContent: entry.date + " — Pain " + entry.pain + "/10 · " + entry.sleep + " hrs sleep"
+                }),
+                el("div", {
+                  className: "muted",
+                  style: { fontSize: "0.95rem" },
+                  textContent: "Spirits: " + entry.mood + (entry.note ? " · " + entry.note : "")
+                })
+              ])
+            ])
+          );
         });
+        els.historyList.replaceChildren(hFrag);
       }
 
       function generatePlainSummary() {
         const { name, condition, daysSince, totalDays } = state.profile;
         const daysLeft = Math.max(0, totalDays - daysSince);
         const latest = state.checkins[0];
-        const takenCount = state.medicines.filter((m) => m.taken).length;
+        const takenCount = state.medicines.reduce((acc, m) => acc + (m.taken ? 1 : 0), 0);
 
         const lines = [
           "Recovery Update for " + name,
@@ -2016,78 +2203,161 @@
           "Medicines today: " + takenCount + " of " + state.medicines.length + " taken"
         ].filter(Boolean);
 
-        const text = lines.join("\n");
-        document.getElementById("summary-output").textContent = text;
-        document.getElementById("summary-sr-status").textContent = "Recovery summary updated.";
+        els.summaryOutput.textContent = lines.join("\n");
+        els.summarySrStatus.textContent = "Recovery summary updated.";
         showToast("Simple summary ready");
       }
 
       /* ========================================================================
-         EVENT LISTENERS & INIT
+         5. INITIALIZATION & DELEGATED EVENT LISTENERS
          ======================================================================== */
-      function initApp() {
-        // Top navigation links
-        document.querySelectorAll("[data-route]").forEach((el) => {
-          el.addEventListener("click", (e) => {
+      function cacheElements() {
+        const byId = (id) => document.getElementById(id);
+        Object.assign(els, {
+          home: byId("home"),
+          app: byId("app"),
+          toast: byId("toast"),
+          navSetupLink: byId("nav-setup-link"),
+          a11yToggleBtn: byId("a11y-toggle-btn"),
+          a11yPanel: byId("a11y-panel"),
+          quickSetupForm: byId("quick-setup-form"),
+          setupName: byId("setup-name"),
+          setupCondition: byId("setup-condition"),
+          setupDaysSince: byId("setup-days-since"),
+          setupTotalDays: byId("setup-total-days"),
+          greetingTitle: byId("greeting-title"),
+          greetingSubtitle: byId("greeting-subtitle"),
+          timeSinceVal: byId("time-since-val"),
+          timeSinceSub: byId("time-since-sub"),
+          timeTillVal: byId("time-till-val"),
+          timeTillSub: byId("time-till-sub"),
+          recoveryBar: byId("recovery-progressbar"),
+          recoveryFill: byId("recovery-fill"),
+          glanceCheckinBtn: byId("glance-checkin-btn"),
+          glanceCheckinStatus: byId("glance-checkin-status"),
+          glanceMedsBtn: byId("glance-meds-btn"),
+          glanceMedsStatus: byId("glance-meds-status"),
+          goalsCount: byId("goals-count"),
+          goalList: byId("goal-list"),
+          sidebarTabs: byId("sidebar-tabs"),
+          tabButtons: Array.from(document.querySelectorAll("#sidebar-tabs button")),
+          tabSections: new Map([
+            ["checkin", byId("tab-checkin")],
+            ["meds", byId("tab-meds")],
+            ["history", byId("tab-history")]
+          ]),
+          painButtons: byId("pain-buttons"),
+          painReadout: byId("pain-readout"),
+          sleepButtons: byId("sleep-buttons"),
+          sleepReadout: byId("sleep-readout"),
+          moodButtons: byId("mood-buttons"),
+          moodReadout: byId("mood-readout"),
+          checkinNote: byId("checkin-note"),
+          saveCheckinBtn: byId("save-checkin-btn"),
+          checkinSavedBanner: byId("checkin-saved-banner"),
+          bannerViewHistoryBtn: byId("banner-view-history-btn"),
+          goCheckinBtn: byId("go-checkin-btn"),
+          medsProgressText: byId("meds-progress-text"),
+          medList: byId("med-list"),
+          addMedForm: byId("add-med-form"),
+          newMedName: byId("new-med-name"),
+          newMedTime: byId("new-med-time"),
+          milestoneList: byId("milestone-list"),
+          historyList: byId("history-list"),
+          generateSummaryBtn: byId("generate-summary-btn"),
+          copySummaryBtn: byId("copy-summary-btn"),
+          summaryOutput: byId("summary-output"),
+          summarySrStatus: byId("summary-sr-status")
+        });
+      }
+
+      function bindEvents() {
+        // Delegated route links
+        document.querySelector(".topbar").addEventListener("click", (e) => {
+          const routeEl = e.target.closest("[data-route]");
+          if (routeEl) {
             e.preventDefault();
-            setRoute(el.dataset.route);
-          });
+            if (routeEl === els.navSetupLink && state.route === "home") {
+              setRoute("app");
+            } else {
+              setRoute(routeEl.dataset.route);
+            }
+            if (routeEl.classList.contains("brand")) {
+              window.scrollTo({
+                top: 0,
+                behavior: document.documentElement.getAttribute("data-motion") === "reduced" ? "auto" : "smooth"
+              });
+            }
+          }
         });
 
-        // Section tabs
-        document.querySelectorAll("#sidebar-tabs button").forEach((btn) => {
-          btn.addEventListener("click", () => setTab(btn.dataset.tab));
+        // Delegated section tabs
+        els.sidebarTabs.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-tab]");
+          if (btn) setTab(btn.dataset.tab);
         });
 
-        // Accessibility panel toggle
-        const a11yBtn = document.getElementById("a11y-toggle-btn");
-        const a11yPanel = document.getElementById("a11y-panel");
-        a11yBtn.addEventListener("click", () => {
-          const isOpen = !a11yPanel.classList.contains("hidden");
-          a11yPanel.classList.toggle("hidden", isOpen);
-          a11yBtn.setAttribute("aria-expanded", String(!isOpen));
+        // Accessibility panel toggle & delegated segmented controls
+        els.a11yToggleBtn.addEventListener("click", () => {
+          const shouldOpen = !els.a11yPanel.classList.contains("is-open");
+          els.a11yPanel.classList.toggle("is-open", shouldOpen);
+          els.a11yPanel.setAttribute("aria-hidden", String(!shouldOpen));
+          els.a11yPanel.inert = !shouldOpen;
+          els.a11yToggleBtn.setAttribute("aria-expanded", String(shouldOpen));
+          els.a11yToggleBtn.classList.toggle("primary", shouldOpen);
         });
 
-        // Font size controls
-        document.querySelectorAll("[data-set-font]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            document.documentElement.setAttribute("data-font-size", btn.dataset.setFont);
-            document.querySelectorAll("[data-set-font]").forEach((b) =>
-              b.setAttribute("aria-pressed", String(b === btn))
-            );
-            showToast("Text size: " + btn.textContent.trim());
-          });
+        els.a11yPanel.addEventListener("click", (e) => {
+          const btn = e.target.closest("button");
+          if (!btn) return;
+
+          const mappings = [
+            ["setFont", "data-font-size", "Text size: "],
+            ["setTheme", "data-theme", "Colours: "],
+            ["setMotion", "data-motion", "Animations: "]
+          ];
+
+          for (const [dataKey, attrName, toastPrefix] of mappings) {
+            if (btn.dataset[dataKey]) {
+              document.documentElement.setAttribute(attrName, btn.dataset[dataKey]);
+              btn.parentElement.querySelectorAll("button").forEach((b) =>
+                b.setAttribute("aria-pressed", String(b === btn))
+              );
+              showToast(toastPrefix + btn.textContent.trim());
+              break;
+            }
+          }
         });
 
-        // Theme controls
-        document.querySelectorAll("[data-set-theme]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            document.documentElement.setAttribute("data-theme", btn.dataset.setTheme);
-            document.querySelectorAll("[data-set-theme]").forEach((b) =>
-              b.setAttribute("aria-pressed", String(b === btn))
-            );
-            showToast("Colours: " + btn.textContent.trim());
-          });
+        // Delegated check-in choices
+        els.painButtons.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-pain]");
+          if (!btn) return;
+          state.draft.pain = Number(btn.dataset.pain);
+          updateCheckinSelectionUI();
         });
 
-        // Motion controls
-        document.querySelectorAll("[data-set-motion]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            document.documentElement.setAttribute("data-motion", btn.dataset.setMotion);
-            document.querySelectorAll("[data-set-motion]").forEach((b) =>
-              b.setAttribute("aria-pressed", String(b === btn))
-            );
-            showToast("Animations: " + btn.textContent.trim());
-          });
+        els.sleepButtons.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-sleep]");
+          if (!btn) return;
+          state.draft.sleep = Number(btn.dataset.sleep);
+          updateCheckinSelectionUI();
+        });
+
+        els.moodButtons.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-mood]");
+          if (!btn) return;
+          state.draft.mood = btn.dataset.mood;
+          updateCheckinSelectionUI();
         });
 
         // Quick Setup form
-        document.getElementById("quick-setup-form").addEventListener("submit", (e) => {
+        els.quickSetupForm.addEventListener("submit", (e) => {
           e.preventDefault();
-          const nameInput = document.getElementById("setup-name").value.trim();
-          const condInput = document.getElementById("setup-condition").value.trim();
-          const daysInput = parseInt(document.getElementById("setup-days-since").value, 10);
-          const totalInput = parseInt(document.getElementById("setup-total-days").value, 10);
+          const nameInput = els.setupName.value.trim();
+          const condInput = els.setupCondition.value.trim();
+          const daysInput = parseInt(els.setupDaysSince.value, 10);
+          const totalInput = parseInt(els.setupTotalDays.value, 10);
 
           if (nameInput) state.profile.name = nameInput;
           if (condInput) state.profile.condition = condInput;
@@ -2100,25 +2370,30 @@
           showToast("Recovery details updated");
         });
 
-        // Daily pledge toggle
-        document.getElementById("pledge-btn").addEventListener("click", () => {
-          state.pledgedToday = !state.pledgedToday;
-          renderOverview();
-          showToast(state.pledgedToday ? "Pledged for today — one step at a time!" : "Pledge cleared");
+        // Today at a glance quick jumps
+        els.glanceCheckinBtn.addEventListener("click", () => setTab("checkin"));
+        els.glanceMedsBtn.addEventListener("click", () => setTab("meds"));
+
+        // Daily goals checklist toggle
+        els.goalList.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-goal-id]");
+          if (!btn) return;
+          const goal = state.goals.find((g) => g.id === btn.dataset.goalId);
+          if (!goal) return;
+          goal.done = !goal.done;
+          renderTodayCard();
+          showToast(goal.done ? "Completed: " + goal.label : "Unchecked: " + goal.label);
         });
 
         // Save daily check-in
-        const saveCheckinBtn = document.getElementById("save-checkin-btn");
-        document.getElementById("checkin-note").addEventListener("input", resetSaveCheckinButton);
-
-        saveCheckinBtn.addEventListener("click", () => {
-          const noteText = document.getElementById("checkin-note").value.trim();
+        els.checkinNote.addEventListener("input", resetSaveCheckinButton);
+        els.saveCheckinBtn.addEventListener("click", () => {
           const entry = {
             date: "Today",
             pain: state.draft.pain,
             sleep: state.draft.sleep,
             mood: state.draft.mood,
-            note: noteText
+            note: els.checkinNote.value.trim()
           };
 
           if (state.checkins.length > 0 && state.checkins[0].date === "Today") {
@@ -2127,27 +2402,64 @@
             state.checkins.unshift(entry);
           }
 
+          state.checkedInToday = true;
+          renderTodayCard();
           renderJourney();
-          saveCheckinBtn.classList.remove("primary");
-          saveCheckinBtn.classList.add("success-btn");
-          saveCheckinBtn.textContent = "Saved Today's Check-in ✓";
-          document.getElementById("checkin-saved-banner").classList.remove("hidden");
+          els.saveCheckinBtn.classList.remove("primary");
+          els.saveCheckinBtn.classList.add("success-btn");
+          els.saveCheckinBtn.textContent = "Saved Today's Check-in ✓";
+          els.checkinSavedBanner.classList.remove("hidden");
           showToast("Today's check-in saved");
         });
 
-        document.getElementById("banner-view-history-btn").addEventListener("click", () => {
-          setTab("history");
-        });
+        els.bannerViewHistoryBtn.addEventListener("click", () => setTab("history"));
+        els.goCheckinBtn.addEventListener("click", () => setTab("checkin"));
 
-        document.getElementById("go-checkin-btn").addEventListener("click", () => {
-          setTab("checkin");
+        // Delegated medicine actions (Take / Undo / 2-tap Remove)
+        els.medList.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-med-action]");
+          if (!btn) return;
+
+          const action = btn.dataset.medAction;
+          const med = state.medicines.find((m) => m.id === btn.dataset.medId);
+          if (!med) return;
+
+          if (action === "take") {
+            const now = new Date();
+            med.taken = true;
+            med.takenAt = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+            renderMedicines();
+            showToast("Great — marked " + med.name + " as taken");
+          } else if (action === "undo") {
+            med.taken = false;
+            med.takenAt = "";
+            renderMedicines();
+            showToast("Marked " + med.name + " as not taken yet");
+          } else if (action === "remove") {
+            if (btn.dataset.confirm === "true") {
+              state.medicines = state.medicines.filter((item) => item.id !== med.id);
+              renderMedicines();
+              showToast("Removed " + med.name);
+            } else {
+              btn.dataset.confirm = "true";
+              btn.classList.add("is-confirming");
+              btn.textContent = "Tap again to remove";
+              const timerId = setTimeout(() => {
+                activeTimers.delete(timerId);
+                btn.dataset.confirm = "false";
+                btn.classList.remove("is-confirming");
+                btn.textContent = "Remove";
+              }, 3500);
+              activeTimers.add(timerId);
+            }
+          }
         });
 
         // Add medicine form
-        document.getElementById("add-med-form").addEventListener("submit", (e) => {
+        els.addMedForm.addEventListener("submit", (e) => {
           e.preventDefault();
-          const name = document.getElementById("new-med-name").value.trim();
-          const time = document.getElementById("new-med-time").value.trim() || "Daily";
+          const name = els.newMedName.value.trim();
+          const time = els.newMedTime.value.trim() || "Daily";
           if (!name) {
             showToast("Please type a medicine name first");
             return;
@@ -2161,18 +2473,19 @@
             takenAt: "",
             isCustom: true
           });
-          document.getElementById("new-med-name").value = "";
-          document.getElementById("new-med-time").value = "";
+          els.newMedName.value = "";
+          els.newMedTime.value = "";
           renderMedicines();
           showToast("Added " + name);
         });
 
-        // Summary generation & copy
-        document.getElementById("generate-summary-btn").addEventListener("click", generatePlainSummary);
-        document.getElementById("copy-summary-btn").addEventListener("click", () => {
-          const text = document.getElementById("summary-output").textContent;
-          const helper = document.createElement("textarea");
-          helper.value = text;
+        // Summary generation & clipboard copy
+        els.generateSummaryBtn.addEventListener("click", generatePlainSummary);
+        els.copySummaryBtn.addEventListener("click", () => {
+          const helper = el("textarea", {
+            style: { position: "fixed", opacity: "0", pointerEvents: "none" }
+          });
+          helper.value = els.summaryOutput.textContent;
           document.body.appendChild(helper);
           helper.select();
           try {
@@ -2180,21 +2493,35 @@
             showToast("Summary copied to clipboard");
           } catch (err) {
             showToast("Unable to copy automatically");
+          } finally {
+            document.body.removeChild(helper);
           }
-          document.body.removeChild(helper);
         });
+      }
 
-        // Initial render
-        document.documentElement.setAttribute("data-theme", "light");
-        document.documentElement.setAttribute("data-font-size", "normal");
-        document.documentElement.setAttribute("data-motion", "standard");
-        buildCheckinButtons();
-        updateCheckinSelectionUI();
-        renderOverview();
-        renderMedicines();
-        renderJourney();
-        setRoute("app");
-        setTab("checkin");
+      function initApp() {
+        try {
+          cacheElements();
+          bindEvents();
+
+          document.documentElement.setAttribute("data-theme", "light");
+          document.documentElement.setAttribute("data-font-size", "normal");
+          document.documentElement.setAttribute("data-motion", "standard");
+
+          buildCheckinButtons();
+          updateCheckinSelectionUI();
+          renderOverview();
+          els.recoveryFill.style.width = "0%";
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => renderOverview());
+          });
+          renderMedicines();
+          renderJourney();
+          setRoute("app");
+          setTab("checkin");
+        } catch (err) {
+          console.error("MedTrack initialization error:", err);
+        }
       }
 
       if (document.readyState === "loading") {
