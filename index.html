@@ -1564,7 +1564,8 @@
 
             <div class="field">
               <label for="setup-condition">What are you recovering from?</label>
-              <input type="text" id="setup-condition" placeholder="e.g., Broken wrist, Knee surgery, Hip recovery" />
+              <input type="text" id="setup-condition" placeholder="Choose or enter a condition" list="recovery-conditions" />
+              <datalist id="recovery-conditions"><option value="Broken leg"><option value="Broken ankle"><option value="Broken wrist"><option value="Sprain"><option value="Common cold"><option value="Flu"><option value="COVID-19"><option value="Chest infection"><option value="Knee surgery"><option value="Hip surgery"><option value="Appendectomy"><option value="Hernia repair"></datalist>
             </div>
 
             <div class="setup-grid-2">
@@ -1618,9 +1619,9 @@
                 <span class="timeline-sub" id="time-since-sub">1 full week of healing</span>
               </div>
               <div class="timeline-stat">
-                <span class="timeline-label">Time till full recovery</span>
+                <span class="timeline-label">Time until recovery target</span>
                 <span class="timeline-value is-primary" id="time-till-val">35 days left</span>
-                <span class="timeline-sub" id="time-till-sub">17% of recovery complete</span>
+                <span class="timeline-sub" id="time-till-sub">17% of target time elapsed</span>
               </div>
             </div>
             <div class="recovery-track" role="progressbar" id="recovery-progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="17" aria-label="Recovery progress">
@@ -1761,14 +1762,14 @@
 
             <div style="border-top: var(--border-w) solid var(--border); padding-top: 1.15rem;" class="card-stack">
               <div>
-                <h3 style="font-size: 1.15rem;">Simple Summary to Share</h3>
-                <p class="muted">Copy a clear update to send to family or bring to a check-up.</p>
+                <h3 style="font-size: 1.15rem;">Recovery Summary · Demo mode</h3>
+                <p class="muted">Preview a locally generated recovery update. No live AI connection is used.</p>
               </div>
               <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
-                <button type="button" class="primary" id="generate-summary-btn">Write Simple Summary</button>
+                <button type="button" class="primary" id="generate-summary-btn">Generate Recovery Summary</button>
                 <button type="button" id="copy-summary-btn">Copy Summary</button>
               </div>
-              <div id="summary-output" class="summary-output">Tap "Write Simple Summary" above to create an easy-to-read update of your recovery progress.</div>
+              <div id="summary-output" class="summary-output">Tap "Generate Recovery Summary" above to create an easy-to-read update of your recovery progress.</div>
               <div id="summary-sr-status" class="sr-only" aria-live="polite"></div>
             </div>
           </section>
@@ -1964,7 +1965,7 @@
 
         els.timeTillVal.textContent =
           daysLeft === 0 ? "Target reached!" : daysLeft === 1 ? "1 day left" : daysLeft + " days left";
-        els.timeTillSub.textContent = pct + "% of recovery complete";
+        els.timeTillSub.textContent = pct + "% of target time elapsed";
 
         els.recoveryBar.setAttribute("aria-valuenow", String(pct));
         els.recoveryFill.style.width = pct + "%";
@@ -2182,29 +2183,64 @@
         els.historyList.replaceChildren(hFrag);
       }
 
+      let summaryRun = 0;
       function generatePlainSummary() {
+        const run = ++summaryRun;
         const { name, condition, daysSince, totalDays } = state.profile;
-        const daysLeft = Math.max(0, totalDays - daysSince);
         const latest = state.checkins[0];
-        const takenCount = state.medicines.reduce((acc, m) => acc + (m.taken ? 1 : 0), 0);
-
+        const previous = state.checkins[1];
+        const kind = condition.toLowerCase();
+        const focus = /fracture|broken|sprain|ankle|wrist|leg/.test(kind)
+          ? "Record changes in comfort, swelling and everyday mobility."
+          : /cold|flu|covid|infection|illness/.test(kind)
+          ? "Record changes in symptoms, energy and ability to manage everyday activities."
+          : /surgery|operation|repair|replacement/.test(kind)
+          ? "Record changes in comfort and everyday activity, alongside your care team's instructions."
+          : "Record which symptoms and everyday activities have changed.";
+        const trend = !latest || !previous ? "More check-ins are needed to compare progress."
+          : latest.pain < previous.pain ? "Reported pain is lower than at the previous check-in."
+          : latest.pain > previous.pain ? "Reported pain is higher than at the previous check-in."
+          : "Reported pain is unchanged from the previous check-in.";
+        const remaining = Math.max(0, totalDays - daysSince);
         const lines = [
-          "Recovery Update for " + name,
-          "Condition: " + condition,
-          "Time since incident: " + daysSince + " days (" + daysLeft + " days remaining until full recovery target)",
+          "DEMO RECOVERY SUMMARY",
+          "Overview",
+          name + " is tracking " + condition + ". Day " + daysSince + " of a self-entered " + totalDays + "-day target.",
           "",
-          "Latest Check-in (" + latest.date + "):",
-          "• Pain level: " + latest.pain + " out of 10 (" + painDescription(latest.pain) + ")",
-          "• Sleep last night: " + latest.sleep + " hours",
-          "• Spirits: " + latest.mood,
-          latest.note ? "• Note: " + latest.note : "",
+          "Progress",
+          latest ? "Latest check-in: pain " + latest.pain + "/10, sleep " + latest.sleep + " hours, mood: " + latest.mood + "." : "No check-in recorded yet.",
+          trend,
+          latest && latest.note ? "Recorded note: " + latest.note : "",
           "",
-          "Medicines today: " + takenCount + " of " + state.medicines.length + " taken"
-        ].filter(Boolean);
-
-        els.summaryOutput.textContent = lines.join("\n");
-        els.summarySrStatus.textContent = "Recovery summary updated.";
-        showToast("Simple summary ready");
+          "Next check-in",
+          focus,
+          "Consider asking your care team which changes to track and when to seek help.",
+          "",
+          "Timeline",
+          remaining + " days until the entered target, not a medical prediction. Elapsed time does not establish healing.",
+          "This is a local simulated summary, not a live AI response or medical advice."
+        ];
+        const output = lines.join("\n");
+        els.summaryOutput.textContent = "Preparing your demo summary…";
+        els.summarySrStatus.textContent = "Preparing demo summary.";
+        els.copySummaryBtn.disabled = true;
+        const finish = () => {
+          if (run !== summaryRun) return;
+          els.summaryOutput.textContent = output;
+          els.copySummaryBtn.disabled = false;
+          els.summarySrStatus.textContent = "Demo recovery summary ready.";
+          showToast("Demo summary ready");
+        };
+        if (document.documentElement.getAttribute("data-motion") === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { finish(); return; }
+        let cursor = 0;
+        function typeNext() {
+          if (run !== summaryRun) return;
+          cursor += 8;
+          els.summaryOutput.textContent = output.slice(0, cursor) + (cursor < output.length ? " ▍" : "");
+          if (cursor < output.length) setTimeout(typeNext, 24);
+          else finish();
+        }
+        setTimeout(typeNext, 450);
       }
 
       /* ========================================================================
